@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.output/
+.vercel/
+.env
+.env.*
+!.env.example
+artifacts/
+.grok/
+.node_modules.lock
+.node_modules.tmp.*/
+*.log
+.DS_Store
+screenshots/*
+!screenshots/.gitkeep
