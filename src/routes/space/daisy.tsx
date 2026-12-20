@@ -39,7 +39,7 @@ export function DaisyPage() {
     }
     try {
       const res = await consultDaisy({ data: { prompt: q } });
-      setStage("PROVE");
+      setStage("VERIFY");
       if (res.ok) setMsgs((m) => [...m, { role: "daisy", text: res.text }]);
       else
         setMsgs((m) => [
