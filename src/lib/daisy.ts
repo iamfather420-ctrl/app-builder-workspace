@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { authMiddleware } from "@/lib/auth/middleware";
 
 const SYSTEM = `Daisy Haminja is the Solvex reasoning/control brain.
 Evidence before claims. Verification before publication. Authorization before execution.
@@ -85,6 +86,7 @@ async function askLinkedModel(prompt: string): Promise<string | null> {
 }
 
 export const consultDaisy = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((input: { prompt: string }) => input)
   .handler(async ({ data }) => {
     const prompt = data.prompt.trim().slice(0, 1200);
