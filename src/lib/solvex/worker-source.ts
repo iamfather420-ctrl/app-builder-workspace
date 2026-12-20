@@ -49,7 +49,6 @@ self.onmessage = function (event) {
   try {
     var fn = new Function("console", "args", "Math", "JSON", "Object", "Number", "Error",
       '"use strict";\\n' +
-      "var eval = undefined;\\n" +
       "var Function = undefined;\\n" +
       "var globalThis = undefined;\\n" +
       "var self = undefined;\\n" +

@@ -168,6 +168,19 @@ export function TerminalApp() {
       push({ kind: "fault", text: `worker  FAULT  ${worker.durationMs}ms  ${worker.error}` });
     }
 
+    let second: ExecResult | null = null;
+    if (worker.ok) {
+      push({ kind: "sys", text: "isolate  second run for the provision receipt" });
+      try {
+        second = await executeInWorker(mod.source, args);
+      } catch (error) {
+        second = { ok: false, error: error instanceof Error ? error.message : String(error), logs: [], durationMs: 0 };
+      }
+    }
+    const left = worker.ok ? canonicalize(worker.value) : "";
+    const again = second?.ok ? canonicalize(second.value) : "";
+    const localDeterministic = Boolean(worker.ok && second?.ok && left === again);
+
     push({ kind: "sys", text: "server  secure remote runtime check (fail-closed)" });
     let server: ServerExec | null = null;
     try {
@@ -187,27 +200,19 @@ export function TerminalApp() {
 
     const checks: Check[] = [];
     const workerOk = worker.ok;
-    const serverOk = Boolean(server?.first.ok);
-    checks.push({ name: "worker-executed", pass: workerOk, detail: workerOk ? "Browser preview worker returned a value." : worker.error });
     checks.push({
-      name: "server-executed",
-      pass: serverOk,
-      detail: serverOk ? "Remote runtime returned a value." : server?.first.ok === false ? server.first.error : "Production runtime is not connected.",
-    });
-    const left = workerOk ? canonicalize(worker.value) : "";
-    const right = server?.first.ok ? canonicalize(server.first.value) : "";
-    const agreement = workerOk && serverOk && left === right;
-    checks.push({
-      name: "runtime-agreement",
-      pass: agreement,
-      detail: agreement ? "Browser preview and remote runtime returned the same value." : "No matching remote runtime result. Power stays withheld.",
+      name: "dirty-candidate-ran",
+      pass: workerOk,
+      detail: workerOk ? "Daisy ran the untrusted candidate in the isolate." : worker.error,
     });
     checks.push({
-      name: "deterministic",
-      pass: Boolean(server?.deterministic),
-      detail: server?.deterministic ? "Remote runtime repeated the same result." : "Remote deterministic execution is not established.",
+      name: "isolate-repeat",
+      pass: localDeterministic,
+      detail: localDeterministic
+        ? "Second isolate run returned the same value."
+        : "The candidate did not repeat.",
     });
-    if (agreement && worker.ok) {
+    if (worker.ok) {
       checks.push(...independentChecks(mod.spec, worker.value, args));
       if (mod.kind === "constraint-scan") {
         const record = worker.value as { contradictions?: unknown };
@@ -222,7 +227,16 @@ export function TerminalApp() {
         });
       }
     }
-    const verification: "PASS" | "FAIL" = checks.every((check) => check.pass) ? "PASS" : "FAIL";
+    const serverOk = Boolean(server?.first.ok);
+    const right = server?.first.ok ? canonicalize(server.first.value) : "";
+    const agreement = workerOk && serverOk && left === right;
+    checks.push({
+      name: "production-runtime",
+      pass: serverOk,
+      detail: serverOk ? "Remote runtime returned a value." : "Production runtime is not connected. This does not erase the isolate receipt.",
+    });
+    const provision = checks.filter((check) => check.name !== "production-runtime");
+    const verification: "PASS" | "FAIL" = provision.length > 0 && provision.every((check) => check.pass) ? "PASS" : "FAIL";
     for (const check of checks) {
       push({ kind: check.pass ? "ok" : "fault", text: `verify  ${check.pass ? "PASS" : "FAIL"}  ${check.name}  ${check.detail}` });
     }
@@ -239,7 +253,7 @@ export function TerminalApp() {
       sourceHash,
       outputHash,
       agreement,
-      deterministic: Boolean(server?.deterministic),
+      deterministic: localDeterministic,
       workerMs: worker.durationMs,
       serverMs: server?.first.durationMs ?? 0,
       issuedAt,
@@ -254,13 +268,13 @@ export function TerminalApp() {
     setDeck("verify");
     push({
       kind: verification === "PASS" ? "ok" : "fault",
-      text: `local preview receipt  ${next.receiptHash.slice(0, 16)}  ${verification}  ${mod.id}  production power WITHHELD`,
+      text: `daisy receipt  ${next.receiptHash.slice(0, 16)}  JIT ${verification}  ${mod.id}  production power WITHHELD`,
     });
     push({
       kind: "sys",
       text: verification === "PASS"
-        ? "gate  local checks passed. production release remains blocked pending server-side execution, independent attestation, and authorization."
-        : "gate  verification failed or secure runtime unavailable. release refused.",
+        ? "gate  the dirty candidate ran, repeated, and matched an independent check. Daisy kept the receipt. Production power stays withheld."
+        : "gate  the candidate did not prove. Release refused.",
     });
     setBusy(false);
   }

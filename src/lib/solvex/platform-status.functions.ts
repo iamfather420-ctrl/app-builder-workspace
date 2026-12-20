@@ -77,7 +77,7 @@ export const readPlatformStatus = createServerFn({ method: "GET" }).handler(asyn
     {
       name: "Production execution",
       state: "FAIL_CLOSED",
-      detail: "SECURE_REMOTE_RUNTIME_NOT_CONFIGURED. Browser preview is not production power.",
+      detail: "Production power stays withheld. Daisy can still run a dirty candidate in the terminal isolate and keep a receipt when the repeat and the independent check pass.",
     },
   ];
 

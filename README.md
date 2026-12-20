@@ -8,4 +8,6 @@ This repository is the app. It is not a website deploy.
 - uarefake.com stays in `iamfather420-ctrl/.com`
 - uarefake.space stays in `iamfather420-ctrl/solvex-terminal-ui`
 
+Daisy can run an untrusted candidate in the terminal isolate. A receipt is JIT PASS only when the isolate repeats and an independent check agrees. Production power stays withheld.
+
 PayPal REST and Neon stay fail-closed unless their existing secrets are present in the runtime. The xAI compiler uses the injected `XAI_API_KEY` and never exposes it.
