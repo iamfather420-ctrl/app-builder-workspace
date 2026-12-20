@@ -43,12 +43,12 @@ jobs:
         run: npm ci
       - name: Test marketplace catalog contract
         run: npm run test:catalog
+      - name: Build frontend and generate typed route tree
+        run: npm run build:dev
       - name: Typecheck
         run: npm run typecheck
       - name: Lint changed client files
         run: npx eslint src/lib/catalog.ts src/lib/catalog.test.ts src/lib/store.ts src/lib/use-marketplace-catalog.ts src/routes/cart.tsx src/routes/index.tsx src/routes/store.tsx 'src/routes/store.$sku.tsx'
-      - name: Build frontend without database migrations
-        run: npm run build:dev
       - name: Commit reconciled lockfile on same-repository PRs
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
