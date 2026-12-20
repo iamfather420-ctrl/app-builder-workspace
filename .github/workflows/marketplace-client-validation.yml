@@ -23,6 +23,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: marketplace-client-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -31,6 +35,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: true
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -43,12 +48,12 @@ jobs:
         run: npm ci
       - name: Test marketplace catalog contract
         run: npm run test:catalog
+      - name: Build frontend and generate typed route tree
+        run: npm run build:dev
       - name: Typecheck
         run: npm run typecheck
       - name: Lint changed client files
         run: npx eslint src/lib/catalog.ts src/lib/catalog.test.ts src/lib/store.ts src/lib/use-marketplace-catalog.ts src/routes/cart.tsx src/routes/index.tsx src/routes/store.tsx 'src/routes/store.$sku.tsx'
-      - name: Build frontend without database migrations
-        run: npm run build:dev
       - name: Commit reconciled lockfile on same-repository PRs
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |

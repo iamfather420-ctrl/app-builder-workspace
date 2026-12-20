@@ -7,7 +7,7 @@ import { ParaiStrip } from "@/components/parai";
 import { SessionScan } from "@/components/session-scan";
 import { Button } from "@/components/ui/button";
 import { StateChip } from "@/components/ui/badge";
-import { products } from "@/lib/catalog";
+import { useMarketplaceCatalog } from "@/lib/use-marketplace-catalog";
 import { ENGINE_EXPANSION, ENGINE_NAME } from "@/lib/solvex/identity";
 import { formatUsd } from "@/lib/utils";
 import { RuntimeStatus } from "@/components/runtime-status";
@@ -16,6 +16,7 @@ import { manifest } from "@/lib/manifest";
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
+  const { products, status } = useMarketplaceCatalog();
   const featured = products.filter((p) => p.evidence === "VERIFIED").slice(0, 4);
 
   return (
@@ -162,6 +163,8 @@ function Home() {
             <Link to="/store">Full catalog</Link>
           </Button>
         </div>
+        {status === "loading" ? <p className="mt-6 text-sm text-muted">Loading published products…</p> : null}
+        {status === "unavailable" ? <p role="alert" className="mt-6 text-sm text-stamp">The authoritative catalog is unavailable; no local product claims are displayed.</p> : null}
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
           {featured.map((p) => (
             <Link
@@ -187,6 +190,7 @@ function Home() {
             </Link>
           ))}
         </div>
+        {status === "ready" && featured.length === 0 ? <p className="mt-6 text-sm text-muted">No separately verified products are currently published.</p> : null}
       </section>
 
       <section className="border-t border-line bg-surface">
