@@ -18,6 +18,20 @@ test("catalog rejects non-authoritative and unavailable responses without local 
   }
 });
 
+test("catalog rejects a response that attempts to grant execution authority", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    state: "AUTHORITATIVE_PUBLISHED_CATALOG",
+    execution_authorized: true,
+    products: [],
+  }), { status: 200, headers: { "content-type": "application/json" } });
+  try {
+    await assert.rejects(fetchMarketplaceProducts(), /authority contract/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("catalog maps only separately published products and binds their proof digests", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({
