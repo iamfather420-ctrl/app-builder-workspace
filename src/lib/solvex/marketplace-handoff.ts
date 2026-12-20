@@ -131,9 +131,7 @@ export function prepareMarketplaceHandoff(input: MarketplaceReleaseInput): Marke
     }
   }
 
-  const blockedReasons = reasons.filter((reason) => reason !== "PERSISTED_APPROVAL_DECISION_REQUIRED" &&
-    reason !== "VERIFIED_OWNER_OR_ADMIN_APPROVAL_REQUIRED");
-  const eligibleForDraft = blockedReasons.length === 0;
+  const eligibleForDraft = reasons.length === 0;
   const approved = eligibleForDraft && approval.approved && Boolean(approval.decisionId) &&
     Boolean(approval.reviewerId) && ["OWNER", "ADMIN"].includes((approval.reviewerRole ?? "").toUpperCase());
 
