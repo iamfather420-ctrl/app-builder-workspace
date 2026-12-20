@@ -11,7 +11,7 @@ export type Product = {
   short: string;
   blurb: string;
   priceCents: number;
-  cadence: "once";
+  cadence: "once" | "seat";
   category: "intelligence" | "identity" | "execution" | "proof" | "commerce";
   evidence: EvidenceState;
   proofBundle: string;
