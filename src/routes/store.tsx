@@ -2,15 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageShell } from "@/components/nav";
 import { StateChip } from "@/components/ui/badge";
-import { categories, products, type Product } from "@/lib/catalog";
+import { categories, type Product } from "@/lib/catalog";
+import { useMarketplaceCatalog } from "@/lib/use-marketplace-catalog";
 import { formatUsd } from "@/lib/utils";
 
 export const Route = createFileRoute("/store")({ component: Store });
 
 function Store() {
   const [cat, setCat] = useState<(typeof categories)[number]["id"]>("all");
-  const list =
-    cat === "all" ? products : products.filter((p) => p.category === cat);
+  const { products, status } = useMarketplaceCatalog();
+  const list = cat === "all" ? products : products.filter((p) => p.category === cat);
 
   return (
     <PageShell>
@@ -27,6 +28,8 @@ function Store() {
           hosted buttons — capture happens at PayPal, not as a simulated
           receipt.
         </p>
+        {status === "loading" ? <p className="mt-6 text-sm text-muted">Loading the authoritative published catalog…</p> : null}
+        {status === "unavailable" ? <p role="alert" className="mt-6 text-sm text-stamp">The authoritative catalog is unavailable. No local or unverified products are shown.</p> : null}
         <div className="mt-8 flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
@@ -48,6 +51,7 @@ function Store() {
             <ProductCard key={p.sku} product={p} />
           ))}
         </div>
+        {status === "ready" && list.length === 0 ? <p className="mt-8 rounded-xl bg-surface p-6 text-sm text-muted hairline">No products have been separately verified and approved for publication.</p> : null}
       </div>
     </PageShell>
   );
