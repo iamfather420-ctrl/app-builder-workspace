@@ -4,13 +4,15 @@ import { PageShell } from "@/components/nav";
 import { PayPalHostedCheckout } from "@/components/paypal-hosted";
 import { Button } from "@/components/ui/button";
 import { StateChip } from "@/components/ui/badge";
-import { productBySku } from "@/lib/catalog";
+import { useMarketplaceCatalog } from "@/lib/use-marketplace-catalog";
 import { useAppStore } from "@/lib/store";
 import { formatUsd, shortHash } from "@/lib/utils";
 
 export const Route = createFileRoute("/cart")({ component: CartPage });
 
 function CartPage() {
+  useMarketplaceCatalog();
+  const catalogProducts = useAppStore((s) => s.catalogProducts);
   const cart = useAppStore((s) => s.cart);
   const orders = useAppStore((s) => s.orders);
   const setQty = useAppStore((s) => s.setQty);
@@ -19,7 +21,7 @@ function CartPage() {
 
   const lines = cart
     .map((l) => {
-      const p = productBySku(l.sku);
+      const p = catalogProducts.find((product) => product.sku === l.sku);
       return p ? { ...l, product: p } : null;
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
