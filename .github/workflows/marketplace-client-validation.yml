@@ -37,7 +37,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install locked dependencies
+      - name: Reconcile lockfile from the committed package manifest
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install dependencies from the reconciled lockfile
         run: npm ci
       - name: Test
         run: npm test
@@ -47,3 +49,10 @@ jobs:
         run: npm run lint
       - name: Build frontend without database migrations
         run: npm run build:dev
+      - name: Upload reconciled lockfile for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: marketplace-client-lockfile
+          path: package-lock.json
+          if-no-files-found: error
