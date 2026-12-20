@@ -1,6 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { proveCandidate, formatReceipt } from "@/lib/solvex/provision";
-import { PROVE_PROBLEM } from "@/lib/solvex/engine";
 
 const SYSTEM = `Daisy Haminja is the Solvex reasoning/control brain.
 Evidence before claims. Verification before publication. Authorization before execution.
@@ -50,8 +48,8 @@ function localDecision(prompt: string) {
   if (q.includes("intended") && q.includes("verified")) {
     return "PUBLICATION GATE: INTENDED evidence cannot be represented as VERIFIED. The marketplace gate must remain fail-closed.";
   }
-  if (q.includes("terminal") || q.includes("prove") || q.includes("dirty") || q.includes("jit") || q.includes("receipt")) {
-    return null;
+  if (/\b(terminal|prove|dirty|jit|receipt)\b/i.test(prompt)) {
+    return "DAISY JIT HANDOFF BLOCKED: I did not receive a SOLVEX-generated artifact, its immutable source digest, execution arguments, or terminal execution evidence. I will not compile a canned witness or issue a proof receipt. Run the actual generated artifact in the SOLVEX terminal; a Daisy-attested receipt requires a separately configured secure isolated runtime and an authenticated artifact handoff. Production power remains WITHHELD.";
   }
   return null;
 }
@@ -93,26 +91,6 @@ export const consultDaisy = createServerFn({ method: "POST" })
     if (!prompt) return { ok: false as const, error: "Empty input is not context." };
     const state = brainSnapshot();
     const closed = localDecision(prompt);
-    if (
-      /\b(terminal|prove|dirty|jit|receipt)\b/i.test(prompt)
-    ) {
-      const receipt = await proveCandidate(PROVE_PROBLEM);
-      return {
-        ok: true as const,
-        text: formatReceipt(receipt),
-        source: "receipt" as const,
-        receipt,
-        brain: {
-          activation_status: state.activation_status,
-          claim_scope: state.claim_scope,
-          formal_verified: state.formal_reasoning.smt_propositions_verified,
-          formal_total: state.formal_reasoning.total_propositions,
-          replays: state.formal_reasoning.deterministic_replays_matched,
-          paypal: state.paypalStatus,
-          neon: state.neon,
-        },
-      };
-    }
     const linked = closed ? null : await askLinkedModel(prompt);
     const text =
       closed ??
