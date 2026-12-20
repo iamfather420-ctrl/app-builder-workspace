@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { productBySku } from "@/lib/catalog";
+import type { Product } from "@/lib/catalog";
 import { paraiStages, type ParaiId } from "@/lib/proofs";
 
 export type CartLine = { sku: string; qty: number };
@@ -42,6 +42,8 @@ export type Run = {
 };
 
 type AppState = {
+  catalogProducts: Product[];
+  setCatalogProducts: (products: Product[]) => void;
   cart: CartLine[];
   orders: Order[];
   runs: Run[];
@@ -76,13 +78,15 @@ function runId() {
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
+      catalogProducts: [],
+      setCatalogProducts: (catalogProducts) => set({ catalogProducts }),
       cart: [],
       orders: [],
       runs: [],
       addToCart: (sku) => {
-        const product = productBySku(sku);
+        const product = get().catalogProducts.find((item) => item.sku === sku);
         if (!product) return { ok: false, error: "Unknown SKU." };
-        if (product.evidence !== "VERIFIED") {
+        if (product.evidence !== "VERIFIED" || product.priceCents <= 0) {
           return {
             ok: false,
             error: `Fail-closed: ${product.evidence} goods cannot enter the verified marketplace.`,
@@ -108,10 +112,13 @@ export const useAppStore = create<AppState>()(
         })),
       clearCart: () => set({ cart: [] }),
       checkout: () => {
-        const { cart } = get();
+        const { cart, catalogProducts } = get();
         if (cart.length === 0) return { ok: false, error: "Cart is empty." };
         const items = cart.map((l) => {
-          const p = productBySku(l.sku)!;
+          const p = catalogProducts.find((product) => product.sku === l.sku);
+          if (!p || p.evidence !== "VERIFIED" || p.priceCents <= 0) {
+            return null;
+          }
           return {
             sku: l.sku,
             title: p.title,
@@ -119,13 +126,17 @@ export const useAppStore = create<AppState>()(
             qty: l.qty,
           };
         });
-        const totalCents = items.reduce(
+        if (items.some((item) => item === null)) {
+          return { ok: false, error: "A cart item is no longer in the authoritative published catalog." };
+        }
+        const validItems = items as { sku: string; title: string; priceCents: number; qty: number }[];
+        const totalCents = validItems.reduce(
           (n, i) => n + i.priceCents * i.qty,
           0,
         );
         const order: Order = {
           id: orderId(),
-          items,
+          items: validItems,
           totalCents,
           status: "ORDER_CREATED",
           createdAt: Date.now(),
@@ -211,6 +222,9 @@ export const useAppStore = create<AppState>()(
           ),
         })),
     }),
-    { name: "uarefake-ledger" },
+    {
+      name: "uarefake-ledger",
+      partialize: (state) => ({ cart: state.cart, orders: state.orders, runs: state.runs }),
+    },
   ),
 );
