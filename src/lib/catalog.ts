@@ -108,7 +108,7 @@ function toProduct(value: PublishedCatalogProduct): Product {
 export async function fetchMarketplaceProducts(): Promise<Product[]> {
   if (!catalogRequest) {
     catalogRequest = (async () => {
-      const endpoint = import.meta.env.VITE_SOLVEX_MARKETPLACE_CATALOG_URL?.trim()
+      const endpoint = import.meta.env?.VITE_SOLVEX_MARKETPLACE_CATALOG_URL?.trim()
         || "https://uarefake.com/api/marketplace/catalog";
       const response = await fetch(endpoint, {
         method: "GET",
