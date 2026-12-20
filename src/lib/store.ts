@@ -222,9 +222,6 @@ export const useAppStore = create<AppState>()(
           ),
         })),
     }),
-    {
-      name: "uarefake-ledger",
-      partialize: (state) => ({ cart: state.cart, orders: state.orders, runs: state.runs }),
-    },
+    { name: "uarefake-ledger" },
   ),
 );
