@@ -1,10 +1,4 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
-import {
-  SOLVEX_API_BASE_URL,
-  solvexApiRequest,
-  verifySolvexTenantSession,
-} from "./tenant-auth.server";
-
 export type MobileOidcConfig = {
   issuer: string;
   client_id: string;
@@ -32,6 +26,7 @@ function validateCodeExchange(input: unknown) {
 
 export const getMobileOidcConfig = createServerFn({ method: "GET" })
   .handler(async () => {
+    const { SOLVEX_API_BASE_URL } = await import("./tenant-auth.server");
     const response = await fetch(`${SOLVEX_API_BASE_URL}/api/mobile-auth/config`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
@@ -48,6 +43,7 @@ export const getMobileOidcConfig = createServerFn({ method: "GET" })
 export const completeMobileOidcLogin = createServerFn({ method: "POST" })
   .validator(validateCodeExchange)
   .handler(async ({ data }) => {
+    const { SOLVEX_API_BASE_URL, verifySolvexTenantSession } = await import("./tenant-auth.server");
     const response = await fetch(`${SOLVEX_API_BASE_URL}/api/mobile-auth/token-exchange`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -77,6 +73,7 @@ export const tenantSessionMiddleware = createMiddleware({ type: "function" })
     if (typeof token !== "string" || !token) {
       throw new Error("A verified SOLVEX OIDC tenant sign-in is required.");
     }
+    const { verifySolvexTenantSession } = await import("./tenant-auth.server");
     const principal = await verifySolvexTenantSession(token);
     return next({
       context: {
@@ -93,6 +90,7 @@ export const getTenantSessionStatus = createServerFn({ method: "GET" })
 export const revokeTenantSession = createServerFn({ method: "POST" })
   .middleware([tenantSessionMiddleware])
   .handler(async ({ context }) => {
+    const { solvexApiRequest } = await import("./tenant-auth.server");
     await solvexApiRequest("/api/mobile-auth/logout", context.solvexTenantSessionToken, {
       method: "POST",
     });
