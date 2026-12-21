@@ -20,7 +20,7 @@ function validateAIInput(input: unknown): IntakeAIInput {
     if (typeof data[key] !== "string" || !data[key].trim()) {
       throw new Error(`Missing intake field: ${key}`);
     }
-    if ((data[key] as string).length > 4000) throw new Error(`Intake field too long: ${key}`);
+    if ((data[key] as string).length > 1800) throw new Error(`Intake field too long: ${key}`);
   }
   return data as IntakeAIInput;
 }
@@ -69,7 +69,7 @@ export const compileIntakeWithAI = createServerFn({ method: "POST" })
       const parsed = JSON.parse(cleaned) as Record<string, unknown>;
       if (typeof parsed.normalized_problem !== "string" ||
           !parsed.normalized_problem.trim() ||
-          parsed.normalized_problem.length > 20_000) {
+          parsed.normalized_problem.length > 10_000) {
         throw new Error("Daisy AI returned no valid normalized problem.");
       }
       return {
