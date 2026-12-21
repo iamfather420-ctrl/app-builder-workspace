@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { processIntakeWithSolvex } from "@/lib/solvex/intake.functions";
-import { compileIntakeWithAI } from "@/lib/solvex/intake-ai.functions";
 
 export const Route = createFileRoute("/intake")({ component: ProblemIntake });
 
@@ -25,6 +24,7 @@ function ProblemIntake() {
     try {
       let pipelineProblem = problem;
       if (mode === "AI_ON") {
+        const { compileIntakeWithAI } = await import("@/lib/solvex/intake-ai.functions");
         const assisted = await compileIntakeWithAI({
           data: { mode: "AI_ON", title, problem, impact, constraints, desiredOutcome },
         });
