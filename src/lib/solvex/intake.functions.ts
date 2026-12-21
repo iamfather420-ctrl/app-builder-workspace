@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { solvexApiRequest } from "./tenant-auth.server";
 import { tenantSessionMiddleware } from "./tenant-auth.functions";
 
 type IntakeInput = {
@@ -54,6 +53,7 @@ export const processIntakeWithSolvex = createServerFn({ method: "POST" })
   .middleware([tenantSessionMiddleware])
   .validator(validateIntake)
   .handler(async ({ data, context }) => {
+    const { solvexApiRequest } = await import("./tenant-auth.server");
     const token = context.solvexTenantSessionToken;
     const persisted = await solvexApiRequest("/api/enterprise/problems", token, {
       method: "POST",
