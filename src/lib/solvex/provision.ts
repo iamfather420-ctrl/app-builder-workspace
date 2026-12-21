@@ -158,5 +158,5 @@ export function formatReceipt(receipt: Receipt): string {
     `output ${receipt.outputHash}`,
     `receipt ${receipt.receiptHash}`,
     "production power WITHHELD",
-  ].join("\\n");
+  ].join("\n");
 }
