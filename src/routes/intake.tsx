@@ -208,19 +208,19 @@ function ProblemIntake() {
               className="mt-2 min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm" placeholder="Industry or business area" />
           </label>
           <label className="block text-sm font-medium">Describe the problem
-            <textarea required maxLength={4000} rows={5} value={problem} onChange={(event) => setProblem(event.target.value)}
+            <textarea required maxLength={1800} rows={5} value={problem} onChange={(event) => setProblem(event.target.value)}
               className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="Describe what is happening, including relevant facts." />
           </label>
           <label className="block text-sm font-medium">Impact
-            <textarea required maxLength={4000} rows={2} value={impact} onChange={(event) => setImpact(event.target.value)}
+            <textarea required maxLength={1800} rows={2} value={impact} onChange={(event) => setImpact(event.target.value)}
               className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="What is affected if this remains unresolved?" />
           </label>
           <label className="block text-sm font-medium">Constraints and requirements
-            <textarea required maxLength={4000} rows={3} value={constraints} onChange={(event) => setConstraints(event.target.value)}
+            <textarea required maxLength={1800} rows={3} value={constraints} onChange={(event) => setConstraints(event.target.value)}
               className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="Put each constraint on a separate line." />
           </label>
           <label className="block text-sm font-medium">Desired outcome
-            <textarea required maxLength={4000} rows={2} value={desiredOutcome} onChange={(event) => setDesiredOutcome(event.target.value)}
+            <textarea required maxLength={1800} rows={2} value={desiredOutcome} onChange={(event) => setDesiredOutcome(event.target.value)}
               className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="What would an acceptable result look like?" />
           </label>
           <label className="flex items-start gap-3 text-sm leading-5">
