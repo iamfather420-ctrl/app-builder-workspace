@@ -1,51 +1,142 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { processIntakeWithSolvex } from "@/lib/solvex/intake.functions";
+import {
+  getMobileOidcConfig,
+  getTenantSessionStatus,
+  revokeTenantSession,
+} from "@/lib/solvex/tenant-auth.functions";
+import {
+  beginTenantSignIn,
+  clearTenantSessionToken,
+  getTenantSessionToken,
+} from "@/lib/solvex/tenant-auth.client";
 
 export const Route = createFileRoute("/intake")({ component: ProblemIntake });
 
 type Mode = "AI_ON" | "AI_OFF";
+type AuthState = "loading" | "signed_out" | "signed_in";
 
 function ProblemIntake() {
   const [mode, setMode] = useState<Mode>("AI_OFF");
+  const [authState, setAuthState] = useState<AuthState>("loading");
+  const [principal, setPrincipal] = useState<{ userId: string; email: string | null; tenantId: string; role: string } | null>(null);
   const [title, setTitle] = useState("");
+  const [industry, setIndustry] = useState("");
   const [problem, setProblem] = useState("");
   const [impact, setImpact] = useState("");
   const [constraints, setConstraints] = useState("");
   const [desiredOutcome, setDesiredOutcome] = useState("");
+  const [customerConfirmed, setCustomerConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
-  const [resultKind, setResultKind] = useState<"info" | "error">("info");
+  const [resultKind, setResultKind] = useState<"info" | "warning" | "error">("info");
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  useEffect(() => {
+    let active = true;
+    async function loadSession() {
+      if (!getTenantSessionToken()) {
+        if (active) setAuthState("signed_out");
+        return;
+      }
+      try {
+        const session = await getTenantSessionStatus();
+        if (active) {
+          setPrincipal(session);
+          setAuthState("signed_in");
+        }
+      } catch {
+        clearTenantSessionToken();
+        if (active) {
+          setPrincipal(null);
+          setAuthState("signed_out");
+        }
+      }
+    }
+    void loadSession();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function signIn() {
     setBusy(true);
     setResult("");
     try {
-      let pipelineProblem = problem;
+      const config = await getMobileOidcConfig();
+      await beginTenantSignIn(config);
+    } catch (error) {
+      setResultKind("error");
+      setResult(error instanceof Error ? error.message : "SOLVEX sign-in could not start.");
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    setBusy(true);
+    try {
+      await revokeTenantSession();
+      clearTenantSessionToken();
+      setPrincipal(null);
+      setAuthState("signed_out");
+      setResult("SOLVEX tenant session revoked.");
+    } catch (error) {
+      setResultKind("error");
+      setResult(error instanceof Error ? error.message : "SOLVEX sign-out could not be confirmed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (authState !== "signed_in") {
+      setResultKind("error");
+      setResult("Sign in with the verified SOLVEX tenant account before submitting a problem.");
+      return;
+    }
+    setBusy(true);
+    setResult("");
+    try {
+      let description = [
+        `Problem: ${problem.trim()}`,
+        `Impact: ${impact.trim()}`,
+        `Constraints: ${constraints.trim()}`,
+        `Desired outcome: ${desiredOutcome.trim()}`,
+      ].join("\n\n");
+
       if (mode === "AI_ON") {
+        // This module is loaded only for AI_ON. AI_OFF never imports or calls Daisy.
         const { compileIntakeWithAI } = await import("@/lib/solvex/intake-ai.functions");
         const assisted = await compileIntakeWithAI({
-          data: { mode: "AI_ON", title, problem, impact, constraints, desiredOutcome },
+          data: { mode: "AI_ON", title, problem, impact, industry, constraints, desiredOutcome },
         });
-        if (!assisted.ok) {
-          setResultKind("error");
-          setResult(assisted.error);
-          return;
-        }
-        pipelineProblem = assisted.normalizedProblem;
+        description = [
+          "Daisy AI-assisted intake normalization (assistance only):",
+          assisted.normalizedProblem,
+          "",
+          "Original customer submission (preserved verbatim):",
+          description,
+        ].join("\n");
       }
 
-      // Both paths converge here. AI_OFF never calls compileIntakeWithAI,
-      // consultDaisy, or any Daisy AI endpoint. It enters SOLVEX directly.
+      // Both modes converge on the exact same tenant-authenticated production
+      // problem intake and customer-trial endpoints. No local candidate runner.
       const processed = await processIntakeWithSolvex({
-        data: { mode, problem: pipelineProblem },
+        data: {
+          mode,
+          title,
+          description,
+          industry,
+          constraints: constraints.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+          customerConfirmed: true,
+        },
       });
-      setResultKind("info");
+      setResultKind(processed.trialConfirmed ? "info" : "warning");
       setResult(processed.formattedReceipt);
     } catch (error) {
       setResultKind("error");
-      setResult(error instanceof Error ? error.message : "Intake could not be processed.");
+      setResult(error instanceof Error ? error.message : "SOLVEX intake could not be confirmed.");
     } finally {
       setBusy(false);
     }
@@ -57,67 +148,102 @@ function ProblemIntake() {
         <p className="font-mono text-xs uppercase tracking-widest text-muted">SOLVEX · Customer terminal</p>
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight">Problem intake</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-          Choose the reasoning path. Both modes enter the same SOLVEX engine and retain the same paradox, verification, and authorization gates.
+          Daisy AI is optional. The SOLVEX production problem-to-solution workflow remains the same in either mode.
         </p>
 
-        <section className="mt-8 rounded-xl border border-line bg-surface p-4" aria-labelledby="mode-heading">
-          <h2 id="mode-heading" className="font-mono text-xs uppercase tracking-widest text-muted">Reasoning mode</h2>
+        <section className="mt-8 rounded-xl border border-line bg-surface p-4" aria-labelledby="tenant-heading">
+          <h2 id="tenant-heading" className="font-mono text-xs uppercase tracking-widest text-muted">SOLVEX tenant sign-in</h2>
+          {authState === "loading" ? (
+            <p className="mt-3 text-sm text-muted">Verifying tenant session…</p>
+          ) : authState === "signed_in" && principal ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold">{principal.email || "Verified SOLVEX account"}</p>
+                <p className="mt-1 text-xs text-muted">Active tenant membership · {principal.role}</p>
+              </div>
+              <button type="button" onClick={signOut} disabled={busy}
+                className="rounded-md border border-line px-3 py-2 text-sm disabled:opacity-50">
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3">
+              <p className="text-sm text-muted">Use the same verified OIDC tenant sign-in and active membership as the SOLVEX production terminal.</p>
+              <button type="button" onClick={signIn} disabled={busy}
+                className="mt-4 min-h-11 rounded-md bg-signal px-4 font-semibold text-ink disabled:opacity-50">
+                Sign in with SOLVEX
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section className="mt-6 rounded-xl border border-line bg-surface p-4" aria-labelledby="mode-heading">
+          <h2 id="mode-heading" className="font-mono text-xs uppercase tracking-widest text-muted">Daisy AI participation</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <button type="button" aria-pressed={mode === "AI_OFF"} onClick={() => setMode("AI_OFF")}
               className={`rounded-lg border p-4 text-left transition-colors ${mode === "AI_OFF" ? "border-signal bg-signal/10" : "border-line"}`}>
               <span className="block font-semibold">AI OFF · Conventional</span>
-              <span className="mt-2 block text-sm text-muted">Deterministic intake → Paradox Engine → shared SOLVEX pipeline. No Daisy AI or model access.</span>
+              <span className="mt-2 block text-sm text-muted">Daisy learning, language model, cognitive runtime, and AI services are not called. The same SOLVEX production workflow runs.</span>
             </button>
             <button type="button" aria-pressed={mode === "AI_ON"} onClick={() => setMode("AI_ON")}
               className={`rounded-lg border p-4 text-left transition-colors ${mode === "AI_ON" ? "border-signal bg-signal/10" : "border-line"}`}>
-              <span className="block font-semibold">AI ON · Assisted</span>
-              <span className="mt-2 block text-sm text-muted">AI-assisted intake reasoning → the same Paradox Engine and SOLVEX pipeline.</span>
+              <span className="block font-semibold">AI ON · Daisy assisted</span>
+              <span className="mt-2 block text-sm text-muted">Daisy may assist with intake normalization, then the same SOLVEX production workflow runs.</span>
             </button>
           </div>
           <p className="mt-3 text-xs text-muted" role="status">
             {mode === "AI_OFF"
-              ? "AI OFF is a hard route selection: this submission does not call Daisy AI, xAI, or another model."
-              : "AI ON permits assisted intake reasoning. It does not grant execution authority."}
+              ? "AI OFF is a hard routing boundary: no Daisy AI or external language model request is made."
+              : "AI ON permits Daisy assistance only. Daisy does not receive production execution, authorization, or release authority."}
           </p>
         </section>
 
         <form onSubmit={submit} className="mt-6 space-y-4 rounded-xl border border-line bg-surface p-5">
           <label className="block text-sm font-medium">Problem title
-            <input required maxLength={2000} value={title} onChange={(event) => setTitle(event.target.value)}
+            <input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)}
               className="mt-2 min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm" placeholder="What needs to be solved?" />
           </label>
+          <label className="block text-sm font-medium">Industry
+            <input required maxLength={120} value={industry} onChange={(event) => setIndustry(event.target.value)}
+              className="mt-2 min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm" placeholder="Industry or business area" />
+          </label>
           <label className="block text-sm font-medium">Describe the problem
-            <textarea required maxLength={2000} rows={5} value={problem} onChange={(event) => setProblem(event.target.value)}
+            <textarea required maxLength={4000} rows={5} value={problem} onChange={(event) => setProblem(event.target.value)}
               className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="Describe what is happening, including relevant facts." />
           </label>
           <label className="block text-sm font-medium">Impact
-            <textarea required maxLength={2000} rows={2} value={impact} onChange={(event) => setImpact(event.target.value)}
+            <textarea required maxLength={4000} rows={2} value={impact} onChange={(event) => setImpact(event.target.value)}
               className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="What is affected if this remains unresolved?" />
           </label>
           <label className="block text-sm font-medium">Constraints and requirements
-            <textarea required maxLength={2000} rows={2} value={constraints} onChange={(event) => setConstraints(event.target.value)}
-              className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="Rules, limits, deadlines, resources, or conditions." />
+            <textarea required maxLength={4000} rows={3} value={constraints} onChange={(event) => setConstraints(event.target.value)}
+              className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="Put each constraint on a separate line." />
           </label>
           <label className="block text-sm font-medium">Desired outcome
-            <textarea required maxLength={2000} rows={2} value={desiredOutcome} onChange={(event) => setDesiredOutcome(event.target.value)}
+            <textarea required maxLength={4000} rows={2} value={desiredOutcome} onChange={(event) => setDesiredOutcome(event.target.value)}
               className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="What would an acceptable result look like?" />
           </label>
-          <button type="submit" disabled={busy}
+          <label className="flex items-start gap-3 text-sm leading-5">
+            <input type="checkbox" required checked={customerConfirmed}
+              onChange={(event) => setCustomerConfirmed(event.target.checked)}
+              className="mt-1 h-4 w-4" />
+            <span>I authorize SOLVEX to start the existing bounded pre-purchase customer trial for this submission. This does not authorize production release, publication, or delivery.</span>
+          </label>
+          <button type="submit" disabled={busy || authState !== "signed_in" || !customerConfirmed}
             className="min-h-11 w-full rounded-md bg-signal px-4 font-semibold text-ink disabled:opacity-50">
-            {busy ? "Processing…" : mode === "AI_OFF" ? "Run conventional SOLVEX pipeline" : "Run AI-assisted SOLVEX pipeline"}
+            {busy ? "Submitting…" : mode === "AI_OFF" ? "Run conventional SOLVEX workflow" : "Run Daisy-assisted SOLVEX workflow"}
           </button>
         </form>
 
         {result ? (
-          <section className={`mt-5 whitespace-pre-wrap rounded-xl border p-4 text-sm leading-6 ${resultKind === "error" ? "border-gate text-gate" : "border-line bg-surface"}`} aria-live="polite">
-            <h2 className="mb-2 font-mono text-xs uppercase tracking-widest">SOLVEX result · {mode}</h2>
+          <section className={`mt-5 whitespace-pre-wrap rounded-xl border p-4 text-sm leading-6 ${resultKind === "error" ? "border-gate text-gate" : resultKind === "warning" ? "border-yellow-600 text-yellow-200" : "border-line bg-surface"}`} aria-live="polite">
+            <h2 className="mb-2 font-mono text-xs uppercase tracking-widest">SOLVEX production result · {mode}</h2>
             {result}
           </section>
         ) : null}
 
         <p className="mt-5 text-xs leading-5 text-muted">
-          Both modes share the same engine. Verification is not authorization, and authorization is not execution.
-          A local candidate receipt is not a production proof or marketplace release.
+          Both modes use the same production workflow and its existing controls. Verification is not authorization, and authorization is not execution.
           Capability ≠ Authority ≠ Authorization ≠ Execution.
         </p>
       </div>
