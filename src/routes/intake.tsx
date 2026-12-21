@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { compileIntakeWithAI, processIntakeWithSolvex } from "@/lib/solvex/intake.functions";
+import { processIntakeWithSolvex } from "@/lib/solvex/intake.functions";
+import { compileIntakeWithAI } from "@/lib/solvex/intake-ai.functions";
 
 export const Route = createFileRoute("/intake")({ component: ProblemIntake });
 
