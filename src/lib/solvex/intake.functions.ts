@@ -62,7 +62,7 @@ export const compileIntakeWithAI = createServerFn({ method: "POST" })
       `Impact: ${data.impact}`,
       `Constraints: ${data.constraints}`,
       `Desired outcome: ${data.desiredOutcome}`,
-    ].join("\\n");
+    ].join("\n");
     const response = await fetch("https://api.x.ai/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
@@ -85,7 +85,7 @@ export const compileIntakeWithAI = createServerFn({ method: "POST" })
     const raw = body.choices?.[0]?.message?.content?.trim();
     if (!raw) return { ok: false as const, error: "AI provider returned no proposal." };
     try {
-      const cleaned = raw.replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
+      const cleaned = raw.replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
       const parsed = JSON.parse(cleaned) as Record<string, unknown>;
       if (typeof parsed.normalized_problem !== "string" || !parsed.normalized_problem.trim() || parsed.normalized_problem.length > 2000) {
         return { ok: false as const, error: "AI returned no valid normalized problem. The shared SOLVEX pipeline was not started." };
