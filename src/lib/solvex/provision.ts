@@ -1,5 +1,5 @@
 import { canonicalize, sanitize, sha256 } from "./canonical";
-import { compileFreeform, compileProblem, type CompileHit } from "./engine";
+import { compileProblem, type CompileHit } from "./engine";
 import { contradictionScan } from "./proof-terminal";
 import { policyDenial } from "./policy";
 import type { Check, ExecResult, Json, Receipt } from "./types";
@@ -44,48 +44,38 @@ return __r;`,
   }
 }
 
-/**
- * Shared SOLVEX reasoning-independent pipeline entry.
- * Both AI_ON and AI_OFF arrive here with a problem statement. AI mode only
- * changes how that statement was prepared; it never changes engine authority.
- */
 export async function proveCandidate(problem: string): Promise<Receipt> {
   const compiled = compileProblem(problem);
-  if ("error" in compiled) {
-    return refusedReceipt(problem, compiled.error);
+  if ("error" in compiled || "unrecognized" in compiled) {
+    const detail = "error" in compiled ? compiled.error : "The terminal could not compile that candidate.";
+    const body = {
+      softwareId: "sx-uncompiled",
+      problem,
+      kind: "refused",
+      level: "REEXECUTION" as const,
+      verification: "FAIL" as const,
+      checks: [{ name: "compile", pass: false, detail }],
+      sourceHash: "",
+      outputHash: "",
+      agreement: false,
+      deterministic: false,
+      workerMs: 0,
+      serverMs: 0,
+      issuedAt: new Date().toISOString(),
+      authorized: false,
+      power: "WITHHELD" as const,
+    };
+    return { ...body, receiptHash: await sha256(canonicalize(body)) };
   }
-  // Conventional intake must not stop merely because the specialized parser
-  // does not recognize a customer's wording. Route it through SOLVEX's
-  // deterministic constraint/paradox scan instead of invoking an AI model.
-  const candidate = "unrecognized" in compiled ? compileFreeform(problem) : compiled;
-  return proveHit(candidate, null);
-}
-
-async function refusedReceipt(problem: string, detail: string): Promise<Receipt> {
-  const body = {
-    softwareId: "sx-uncompiled",
-    problem,
-    kind: "refused",
-    level: "REEXECUTION" as const,
-    verification: "FAIL" as const,
-    checks: [{ name: "compile", pass: false, detail }],
-    sourceHash: "",
-    outputHash: "",
-    agreement: false,
-    deterministic: false,
-    workerMs: 0,
-    serverMs: 0,
-    issuedAt: new Date().toISOString(),
-    authorized: false,
-    power: "WITHHELD" as const,
-  };
-  return { ...body, receiptHash: await sha256(canonicalize(body)) };
+  return proveHit(compiled, null);
 }
 
 async function proveHit(hit: CompileHit, args: Json): Promise<Receipt> {
   const denial = policyDenial(hit.source);
   const checks: Check[] = [];
-  if (denial) checks.push({ name: "seal", pass: false, detail: denial });
+  if (denial) {
+    checks.push({ name: "seal", pass: false, detail: denial });
+  }
   const first = denial ? null : runIsolate(hit.source, args);
   const second = first?.ok ? runIsolate(hit.source, args) : null;
   const left = first?.ok ? canonicalize(first.value) : "";
@@ -94,7 +84,7 @@ async function proveHit(hit: CompileHit, args: Json): Promise<Receipt> {
   checks.push({
     name: "dirty-candidate-ran",
     pass: Boolean(first?.ok),
-    detail: first?.ok ? "SOLVEX ran the candidate in the deterministic isolate." : first?.error ?? "Candidate did not run.",
+    detail: first?.ok ? "Daisy ran the untrusted candidate in the isolate." : first?.error ?? "Candidate did not run.",
   });
   checks.push({
     name: "isolate-repeat",
@@ -118,7 +108,7 @@ async function proveHit(hit: CompileHit, args: Json): Promise<Receipt> {
   checks.push({
     name: "production-runtime",
     pass: false,
-    detail: "Production runtime is not connected. No production execution or release is authorized.",
+    detail: "Production runtime is not connected. The isolate receipt still stands.",
   });
   const provision = checks.filter((check) => check.name !== "production-runtime");
   const verification = provision.every((check) => check.pass) ? "PASS" : "FAIL";
@@ -149,7 +139,7 @@ export function formatReceipt(receipt: Receipt): string {
     (check) => `${check.pass ? "PASS" : "FAIL"} ${check.name}: ${check.detail}`,
   );
   return [
-    `SOLVEX RECEIPT ${receipt.verification}`,
+    `DAISY RECEIPT ${receipt.verification}`,
     `software ${receipt.softwareId}`,
     `problem ${receipt.problem}`,
     `kind ${receipt.kind}`,
