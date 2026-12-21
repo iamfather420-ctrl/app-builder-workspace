@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { SOLVEX_API_BASE_URL, solvexApiRequest } from "./tenant-auth.server";
 import { tenantSessionMiddleware } from "./tenant-auth.functions";
 
 type IntakeAIInput = {
@@ -36,6 +35,7 @@ export const compileIntakeWithAI = createServerFn({ method: "POST" })
   .middleware([tenantSessionMiddleware])
   .validator(validateAIInput)
   .handler(async ({ data, context }) => {
+    const { SOLVEX_API_BASE_URL, solvexApiRequest } = await import("./tenant-auth.server");
     const prompt = [
       "SOLVEX INTAKE NORMALIZATION — AI ASSISTANCE ONLY",
       "Return one JSON object and no markdown fences.",
