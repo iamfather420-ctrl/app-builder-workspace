@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createClientOnlyFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { processIntakeWithSolvex } from "@/lib/solvex/intake.functions";
 import {
@@ -6,11 +7,18 @@ import {
   getTenantSessionStatus,
   revokeTenantSession,
 } from "@/lib/solvex/tenant-auth.functions";
-import {
-  beginTenantSignIn,
-  clearTenantSessionToken,
-  getTenantSessionToken,
-} from "@/lib/solvex/tenant-auth.client";
+const getTenantSessionToken = createClientOnlyFn(async () => {
+  const client = await import("@/lib/solvex/tenant-auth.client");
+  return client.getTenantSessionToken();
+});
+const clearTenantSessionToken = createClientOnlyFn(async () => {
+  const client = await import("@/lib/solvex/tenant-auth.client");
+  client.clearTenantSessionToken();
+});
+const beginTenantSignIn = createClientOnlyFn(async (config: import("@/lib/solvex/tenant-auth.functions").MobileOidcConfig) => {
+  const client = await import("@/lib/solvex/tenant-auth.client");
+  return client.beginTenantSignIn(config);
+});
 
 export const Route = createFileRoute("/intake")({ component: ProblemIntake });
 
