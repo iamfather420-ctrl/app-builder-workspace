@@ -24,7 +24,7 @@ jobs:
         run: npm ci
       - name: Run dual-mode intake regression tests
         run: node --test scripts/solvex-intake-boundary.test.mjs
-      - name: Type-check
+      - name: Build Render production bundle (no database migration)
+        run: npm run build:render
+      - name: Type-check generated route tree and application
         run: npm run typecheck
-      - name: Build workspace (no database migration)
-        run: npm run build:dev
