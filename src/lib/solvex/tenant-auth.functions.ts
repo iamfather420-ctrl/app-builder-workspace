@@ -1,4 +1,4 @@
-import { createMiddleware, createServerFn } from "@tanstack/react-start";
+import { createClientOnlyFn, createMiddleware, createServerFn } from "@tanstack/react-start";
 export type MobileOidcConfig = {
   issuer: string;
   client_id: string;
@@ -6,6 +6,14 @@ export type MobileOidcConfig = {
   resource: string;
   scope: string;
 };
+
+const getTenantSessionTokenForMiddleware = createClientOnlyFn(() => {
+  try {
+    return window.sessionStorage.getItem("solvex.oidc.session-token");
+  } catch {
+    return null;
+  }
+});
 
 function validateCodeExchange(input: unknown) {
   if (!input || typeof input !== "object") throw new Error("Invalid OIDC callback.");
@@ -61,10 +69,9 @@ export const completeMobileOidcLogin = createServerFn({ method: "POST" })
 
 export const tenantSessionMiddleware = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
-    const { getTenantSessionToken } = await import("./tenant-auth.client");
     return next({
       sendContext: {
-        solvexTenantSessionToken: getTenantSessionToken() ?? undefined,
+        solvexTenantSessionToken: getTenantSessionTokenForMiddleware() ?? undefined,
       },
     });
   })
