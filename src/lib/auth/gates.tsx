@@ -64,18 +64,46 @@ export function SignInGate({
 }
 
 export function SignInButtons() {
+  const [pendingProvider, setPendingProvider] = useState<string | null>(null);
+  const [signInError, setSignInError] = useState<string | null>(null);
+
+  async function startSignIn(providerId: string) {
+    if (pendingProvider) return;
+    setPendingProvider(providerId);
+    setSignInError(null);
+    try {
+      await signIn(providerId, { callbackURL: "/" });
+    } catch (error) {
+      setSignInError(
+        error instanceof Error ? error.message : "Sign-in could not be started. Please try again.",
+      );
+      setPendingProvider(null);
+    }
+  }
+
   return (
     <div className="flex w-full max-w-sm flex-col gap-2">
       {GROK_PROVIDERS.map((p) => (
         <button
           key={p.providerId}
           type="button"
-          onClick={() => signIn(p.providerId, { callbackURL: "/" })}
-          className="w-full cursor-pointer rounded-md border border-neutral-300 px-4 py-2 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+          disabled={pendingProvider !== null}
+          aria-busy={pendingProvider === p.providerId}
+          onClick={() => void startSignIn(p.providerId)}
+          className="w-full cursor-pointer rounded-md border border-neutral-300 px-4 py-2 hover:bg-neutral-100 disabled:cursor-wait disabled:opacity-60 dark:border-neutral-700 dark:hover:bg-neutral-900"
         >
-          Continue with {p.label}
+          {pendingProvider === p.providerId
+            ? `Connecting to ${p.label}…`
+            : pendingProvider
+              ? "Opening sign-in…"
+              : `Continue with ${p.label}`}
         </button>
       ))}
+      {signInError ? (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {signInError}
+        </p>
+      ) : null}
     </div>
   );
 }
