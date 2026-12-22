@@ -1,13 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createClientOnlyFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { completeMobileOidcLogin } from "@/lib/solvex/tenant-auth.functions";
-import {
-  OIDC_PENDING_NONCE_KEY,
-  OIDC_PENDING_STATE_KEY,
-  OIDC_PENDING_VERIFIER_KEY,
-  TENANT_SESSION_KEY,
-  clearPendingOidcLogin,
-} from "@/lib/solvex/tenant-auth.client";
+const loadOidcClient = createClientOnlyFn(async () => import("@/lib/solvex/tenant-auth.client"));
 
 export const Route = createFileRoute("/oidc-callback")({
   component: OidcCallback,
@@ -22,12 +17,13 @@ function OidcCallback() {
 
     async function finish() {
       try {
+        const oidcClient = await loadOidcClient();
         const params = new URLSearchParams(window.location.search);
         const code = params.get("code") ?? "";
         const returnedState = params.get("state") ?? "";
-        const expectedState = window.sessionStorage.getItem(OIDC_PENDING_STATE_KEY) ?? "";
-        const nonce = window.sessionStorage.getItem(OIDC_PENDING_NONCE_KEY) ?? "";
-        const codeVerifier = window.sessionStorage.getItem(OIDC_PENDING_VERIFIER_KEY) ?? "";
+        const expectedState = window.sessionStorage.getItem(oidcClient.OIDC_PENDING_STATE_KEY) ?? "";
+        const nonce = window.sessionStorage.getItem(oidcClient.OIDC_PENDING_NONCE_KEY) ?? "";
+        const codeVerifier = window.sessionStorage.getItem(oidcClient.OIDC_PENDING_VERIFIER_KEY) ?? "";
         const redirectUri = new URL("/oidc-callback", window.location.origin).toString();
 
         // Remove the authorization code from the visible URL before continuing.
@@ -50,14 +46,19 @@ function OidcCallback() {
           },
         });
 
-        window.sessionStorage.setItem(TENANT_SESSION_KEY, result.token);
-        clearPendingOidcLogin();
+        window.sessionStorage.setItem(oidcClient.TENANT_SESSION_KEY, result.token);
+        oidcClient.clearPendingOidcLogin();
         if (active) {
           setMessage("Tenant membership verified. Opening the SOLVEX terminal…");
           window.location.replace("/intake");
         }
       } catch (error) {
-        clearPendingOidcLogin();
+        try {
+          const oidcClient = await loadOidcClient();
+          oidcClient.clearPendingOidcLogin();
+        } catch {
+          // Preserve the sign-in error if browser storage is unavailable.
+        }
         if (active) {
           setFailed(true);
           setMessage(error instanceof Error ? error.message : "SOLVEX sign-in could not be completed.");
