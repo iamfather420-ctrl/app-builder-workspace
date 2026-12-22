@@ -43,7 +43,7 @@ function ProblemIntake() {
   useEffect(() => {
     let active = true;
     async function loadSession() {
-      if (!getTenantSessionToken()) {
+      if (!(await getTenantSessionToken())) {
         if (active) setAuthState("signed_out");
         return;
       }
@@ -54,7 +54,7 @@ function ProblemIntake() {
           setAuthState("signed_in");
         }
       } catch {
-        clearTenantSessionToken();
+        await clearTenantSessionToken();
         if (active) {
           setPrincipal(null);
           setAuthState("signed_out");
@@ -84,7 +84,7 @@ function ProblemIntake() {
     setBusy(true);
     try {
       await revokeTenantSession();
-      clearTenantSessionToken();
+      await clearTenantSessionToken();
       setPrincipal(null);
       setAuthState("signed_out");
       setResult("SOLVEX tenant session revoked.");
