@@ -1,0 +1,31 @@
+name: Marketplace Handoff Tests
+
+on:
+  push:
+    branches:
+      - feat/verified-marketplace-handoff
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/lib/solvex/marketplace-handoff.ts"
+      - "src/lib/solvex/marketplace-handoff.test.ts"
+      - "package.json"
+      - ".github/workflows/marketplace-handoff.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace-handoff:
+    name: Marketplace handoff policy tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run marketplace handoff tests
+        run: npm run test:marketplace-handoff
