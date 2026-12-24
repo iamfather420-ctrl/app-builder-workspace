@@ -56,7 +56,9 @@ export function readAppEnv(root) {
   try {
     return parseAppEnv(readFileSync(join(root, APP_ENV_REL_PATH), "utf8"));
   } catch {
-    return {};
+    // `.grok/` is platform metadata and is intentionally ignored by Git. Keep
+    // the checked-out template auth-off default even when that metadata is absent.
+    return root === projectRoot() ? { VITE_AUTH_ENABLED: "false" } : {};
   }
 }
 

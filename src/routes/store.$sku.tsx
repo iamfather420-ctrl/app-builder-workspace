@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { PageShell } from "@/components/nav";
 import { Button } from "@/components/ui/button";
 import { StateChip } from "@/components/ui/badge";
-import { productBySku } from "@/lib/catalog";
+import { useMarketplaceCatalog } from "@/lib/use-marketplace-catalog";
 import { useAppStore } from "@/lib/store";
 import { formatUsd } from "@/lib/utils";
 
@@ -14,9 +14,11 @@ export const Route = createFileRoute("/store/$sku")({
 
 function ProductPage() {
   const { sku } = Route.useParams();
-  const product = productBySku(sku);
+  const { products, status } = useMarketplaceCatalog();
+  const product = products.find((item) => item.sku === sku);
   const addToCart = useAppStore((s) => s.addToCart);
-  if (!product) throw notFound();
+  if (!product && status !== "loading") throw notFound();
+  if (!product) return <PageShell><div className="mx-auto max-w-4xl px-4 py-16 text-sm text-muted">Loading the authoritative product record…</div></PageShell>;
 
   function buy() {
     const res = addToCart(product!.sku);
