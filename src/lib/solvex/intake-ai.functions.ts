@@ -64,8 +64,8 @@ export const compileIntakeWithAI = createServerFn({ method: "POST" })
 
     try {
       const cleaned = response.text.trim()
-        .replace(/^\`\`\`(?:json)?\s*/i, "")
-        .replace(/\s*\`\`\`$/, "");
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/, "");
       const parsed = JSON.parse(cleaned) as Record<string, unknown>;
       if (typeof parsed.normalized_problem !== "string" ||
           !parsed.normalized_problem.trim() ||
