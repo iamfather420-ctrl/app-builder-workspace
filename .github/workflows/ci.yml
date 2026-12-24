@@ -22,11 +22,11 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Generate TanStack route tree and development bundle
+        run: npm run build:dev
       - name: TypeScript
         run: npm run typecheck
       - name: Unit and contract tests
         run: npm test
       - name: ESLint
         run: npm run lint
-      - name: Development-mode production bundle
-        run: npm run build:dev
