@@ -203,7 +203,7 @@ export function TerminalApp() {
     checks.push({
       name: "dirty-candidate-ran",
       pass: workerOk,
-      detail: workerOk ? "Daisy ran the untrusted candidate in the isolate." : worker.error,
+      detail: workerOk ? "The terminal browser worker ran the candidate; this is preview evidence only." : worker.error,
     });
     checks.push({
       name: "isolate-repeat",
@@ -268,12 +268,12 @@ export function TerminalApp() {
     setDeck("verify");
     push({
       kind: verification === "PASS" ? "ok" : "fault",
-      text: `daisy receipt  ${next.receiptHash.slice(0, 16)}  JIT ${verification}  ${mod.id}  production power WITHHELD`,
+      text: `terminal preview receipt  ${next.receiptHash.slice(0, 16)}  JIT ${verification}  ${mod.id}  production power WITHHELD`,
     });
     push({
       kind: "sys",
       text: verification === "PASS"
-        ? "gate  the dirty candidate ran, repeated, and matched an independent check. Daisy kept the receipt. Production power stays withheld."
+        ? "gate  the browser preview candidate ran, repeated, and matched a local reference check. This is not a Daisy attestation. Production power stays withheld."
         : "gate  the candidate did not prove. Release refused.",
     });
     setBusy(false);

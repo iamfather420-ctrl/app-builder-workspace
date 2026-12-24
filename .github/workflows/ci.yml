@@ -1,0 +1,32 @@
+name: APK Workspace CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Generate TanStack route tree and development bundle
+        run: npm run build:dev
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Unit and contract tests
+        run: npm test
+      - name: ESLint
+        run: npm run lint

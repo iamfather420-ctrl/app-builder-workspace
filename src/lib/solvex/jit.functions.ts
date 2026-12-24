@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { authMiddleware } from "@/lib/auth/middleware";
 import { sanitize, sha256 } from "./canonical";
 import { policyDenial } from "./policy";
 import type { ExecResult, RemoteCompile, ServerExec } from "./types";
@@ -13,6 +14,7 @@ function execInput(input: unknown): { source: string; args: unknown } {
 }
 
 export const executeJit = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator(execInput)
   .handler(async ({ data }): Promise<ServerExec> => {
     // Node's vm module is not a security boundary for untrusted customer code.
@@ -50,6 +52,7 @@ function extractJson(text: string): { source?: unknown; summary?: unknown } {
 }
 
 export const compileRemoteJit = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator(compileInput)
   .handler(async ({ data }): Promise<RemoteCompile> => {
     const apiKey = process.env.XAI_API_KEY;
