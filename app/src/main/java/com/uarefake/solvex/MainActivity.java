@@ -54,7 +54,6 @@ public final class MainActivity extends Activity {
     private static final int MAX_TOTAL_FILE_BYTES = 600 * 1024;
     private static final int OIDC_PORT = 49152;
     private static final String API = BuildConfig.SOLVEX_API_BASE_URL;
-    private static final String REDIRECT_URI = BuildConfig.SOLVEX_OIDC_REDIRECT_URI;
     private static final int BG = 0xff090f1b;
     private static final int PANEL = 0xff142033;
     private static final int FG = 0xfff0f4fa;
@@ -285,6 +284,12 @@ public final class MainActivity extends Activity {
                 String clientId = config.getString("client_id");
                 String scope = config.getString("scope");
                 String resource = config.getString("resource");
+                String redirectUri = config.optString("redirect_uri", "");
+                Uri redirect = Uri.parse(redirectUri);
+                if (!"http".equals(redirect.getScheme()) || !"127.0.0.1".equals(redirect.getHost()) ||
+                        redirect.getPort() != OIDC_PORT || !"/callback".equals(redirect.getPath())) {
+                    throw new IllegalStateException("Native OIDC loopback redirect is not configured on the SOLVEX API.");
+                }
                 String verifier = randomToken(32);
                 String state = randomToken(32);
                 String nonce = randomToken(32);
@@ -296,11 +301,11 @@ public final class MainActivity extends Activity {
                 server.bind(new java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), OIDC_PORT), 1);
                 server.setSoTimeout(180_000);
                 ServerSocket callbackServer = server;
-                new Thread(() -> acceptOidcCallback(callbackServer, verifier, state, nonce), "solvex-oidc-loopback").start();
+                new Thread(() -> acceptOidcCallback(callbackServer, verifier, state, nonce, redirectUri), "solvex-oidc-loopback").start();
 
                 Uri authorization = Uri.parse(authorizationEndpoint).buildUpon()
                         .appendQueryParameter("client_id", clientId)
-                        .appendQueryParameter("redirect_uri", REDIRECT_URI)
+                        .appendQueryParameter("redirect_uri", redirectUri)
                         .appendQueryParameter("response_type", "code")
                         .appendQueryParameter("scope", scope)
                         .appendQueryParameter("resource", resource)
@@ -323,7 +328,7 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void acceptOidcCallback(ServerSocket server, String verifier, String expectedState, String nonce) {
+    private void acceptOidcCallback(ServerSocket server, String verifier, String expectedState, String nonce, String redirectUri) {
         try (ServerSocket listener = server; Socket socket = listener.accept()) {
             socket.setSoTimeout(15_000);
             BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
@@ -353,7 +358,7 @@ public final class MainActivity extends Activity {
             JSONObject exchange = new JSONObject();
             exchange.put("code", code);
             exchange.put("code_verifier", verifier);
-            exchange.put("redirect_uri", REDIRECT_URI);
+            exchange.put("redirect_uri", redirectUri);
             exchange.put("state", expectedState);
             exchange.put("nonce", nonce);
             JSONObject result = requestJson("/api/mobile-auth/token-exchange", "POST", null, exchange);
