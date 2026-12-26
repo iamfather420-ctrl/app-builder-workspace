@@ -519,7 +519,7 @@ public final class MainActivity extends Activity {
         }
         io.execute(() -> {
             for (DraftStore.Draft draft : drafts.list()) {
-                if (draft.status.startsWith("QUEUED") || draft.status.equals("WAITING_FOR_SIGN_IN") || draft.status.equals("TRIAL_BLOCKED")) {
+                if (draft.status.startsWith("QUEUED") || draft.status.equals("WAITING_FOR_SIGN_IN") || draft.status.equals("PROBLEM_PERSISTED") || draft.status.equals("TRIAL_BLOCKED")) {
                     syncOneDraft(draft.id);
                 }
             }
@@ -899,6 +899,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         io.shutdownNow();
+        if (drafts != null) drafts.close();
         super.onDestroy();
     }
 }
