@@ -335,11 +335,12 @@ public final class MainActivity extends Activity {
             String requestLine = reader.readLine();
             String line;
             while ((line = reader.readLine()) != null && !line.isEmpty()) { }
-            if (requestLine == null || !requestLine.startsWith("GET /callback?")) {
+            String[] requestParts = requestLine == null ? new String[0] : requestLine.split(" ");
+            if (requestParts.length < 2 || !requestParts[0].equals("GET") || !requestParts[1].startsWith("/callback?")) {
                 writeBrowserResponse(socket, "Sign-in callback was not recognized.");
                 return;
             }
-            String target = requestLine.split(" ")[1];
+            String target = requestParts[1];
             Uri callback = Uri.parse("http://127.0.0.1" + target);
             String state = callback.getQueryParameter("state");
             String code = callback.getQueryParameter("code");
