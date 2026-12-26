@@ -14,7 +14,6 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         buildConfigField("String", "SOLVEX_API_BASE_URL", "\"https://solvex-kinetic-120-clone.onrender.com\"")
-        buildConfigField("String", "SOLVEX_OIDC_REDIRECT_URI", "\"http://127.0.0.1:49152/callback\"")
     }
 
     buildFeatures {
