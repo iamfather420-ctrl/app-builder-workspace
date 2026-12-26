@@ -1,6 +1,6 @@
 package com.uarefake.solvex;
 
-import android.util.Base64;
+import java.util.Base64;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -13,7 +13,7 @@ public final class PkceUtil {
         if (byteCount < 16 || byteCount > 128) throw new IllegalArgumentException("PKCE random input is out of bounds.");
         byte[] value = new byte[byteCount];
         new SecureRandom().nextBytes(value);
-        return Base64.encodeToString(value, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(value);
     }
 
     public static String challenge(String verifier) throws Exception {
@@ -21,7 +21,7 @@ public final class PkceUtil {
             throw new IllegalArgumentException("PKCE verifier is invalid.");
         }
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
-        return Base64.encodeToString(digest, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
     }
 
     public static boolean constantTimeEquals(String left, String right) {
