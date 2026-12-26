@@ -39,7 +39,7 @@ Use Gradle 9.3.1, Android SDK platform 36, and Build Tools 36.0.0. The project i
 
 ```sh
 gradle --version
-gradle --no-daemon --stacktrace :app:assembleDebug
+gradle --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest
 ```
 
 Expected output:
