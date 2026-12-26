@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private DraftStore drafts;
     private TokenVault vault;
-    private String sessionToken;
+    private volatile String sessionToken;
     private String activeDraftId = "";
     private boolean online;
     private TextView statusView;
@@ -532,6 +532,7 @@ public final class MainActivity extends Activity {
                 problemId = problem == null ? "" : problem.optString("id", problem.optString("problem_id", ""));
                 if (problemId.isEmpty()) throw new IllegalStateException("SOLVEX did not return a persisted problem ID.");
                 drafts.updateState(draft.id, "PROBLEM_PERSISTED", problemId, "");
+                draft.problemId = problemId;
             }
             draft.problemId = problemId;
             if (draft.jobId.isEmpty()) {
@@ -847,8 +848,6 @@ public final class MainActivity extends Activity {
         startActivity(Intent.createChooser(send, "Share with Bluetooth or another app"));
     }
 
-    private void writeBrowserResponseUnused() { }
-
     private String randomToken(int bytes) throws Exception {
         byte[] value = new byte[bytes];
         new SecureRandom().nextBytes(value);
@@ -867,7 +866,8 @@ public final class MainActivity extends Activity {
     private String safeMessage(Exception error) {
         String message = error.getMessage();
         if (message == null || message.trim().isEmpty()) return error.getClass().getSimpleName();
-        return message.replaceAll("[\\r\\n]+", " ").substring(0, Math.min(220, message.length()));
+        String cleaned = message.replaceAll("[\\r\\n]+", " ");
+        return cleaned.substring(0, Math.min(220, cleaned.length()));
     }
 
     private static final class ApiException extends Exception {
@@ -885,7 +885,9 @@ public final class MainActivity extends Activity {
         setIntent(intent);
         Uri data = intent == null ? null : intent.getData();
         if (data != null && "solvex".equals(data.getScheme()) && "auth".equals(data.getHost())) {
-            if (sessionToken != null) verifySession(sessionToken);
+            sessionToken = vault.load();
+            String token = sessionToken;
+            if (token != null) io.execute(() -> verifySession(token));
             else setStatus("Returning from browser sign-in. Waiting for tenant verification…");
         }
     }
