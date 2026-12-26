@@ -23,7 +23,7 @@ for tool in "$SDK_ROOT/build-tools/36.0.0/aapt" "$SDK_ROOT/build-tools/36.0.0/ap
   fi
 done
 
-gradle --no-daemon --stacktrace :app:assembleDebug
+gradle --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest
 APK="app/build/outputs/apk/debug/app-debug.apk"
 test -s "$APK"
 "$SDK_ROOT/build-tools/36.0.0/aapt" dump badging "$APK"
