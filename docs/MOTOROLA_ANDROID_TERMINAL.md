@@ -1,0 +1,59 @@
+# SOLVEX Mobile Terminal — Motorola XT2417-1
+
+This native Android application is part of the unified SOLVEX application workspace. It calls the existing Kinetic API; it does not embed a remote website, replace the web terminal, or create a second solution engine.
+
+## Target and boundaries
+
+- Target device: Motorola moto g 5G (2024), model XT2417-1 (fogo), Android 15.
+- Package: `com.uarefake.solvex`.
+- Compile SDK: 36; target SDK: 35; minimum SDK: 26.
+- The app runs in the normal Android application sandbox. It does not request root, device-admin, accessibility, bootloader, firmware-flash, or system-app privileges.
+- The app does not run the SOLVEX engine locally and does not claim that offline work has been executed or verified.
+
+## Offline behavior
+
+- Problem drafts and attachment metadata are stored in the app's private SQLite database.
+- Supporting files are copied into app-private storage, with limits matching the Kinetic intake contract: up to 3 files, 512 KiB each, 600 KiB combined.
+- A draft can be created, edited, reopened, exported, and queued while offline.
+- Submission and job readback require a network connection and a verified SOLVEX tenant session. A queued draft is not represented as an executed solution.
+
+## Bluetooth file transfer
+
+The app shares draft exports and supporting files through Android's system Sharesheet using a read-only content provider and temporary URI grants. If Bluetooth is enabled and the Motorola system exposes Bluetooth as a share target, the user can select it. Pairing and transfer consent remain under Android OS control. The app does not scan for nearby devices or request Bluetooth runtime permissions.
+
+## Native tenant sign-in
+
+The app uses the Kinetic public-client mobile OIDC endpoints with authorization-code + PKCE, state, and nonce validation. The native redirect is supplied by the Kinetic API as `redirect_uri`; it is not hardcoded in the APK.
+
+Configure the Kinetic service with:
+
+```text
+MOBILE_OIDC_REDIRECT_URI=http://127.0.0.1:49152/callback
+```
+
+The exact URI must also be allowlisted for the existing OIDC client. If it is absent or invalid, the API omits it and native sign-in fails closed. The returned session token is verified against the tenant-session endpoint and encrypted at rest with Android Keystore AES-GCM.
+
+## Build and verification
+
+Use Gradle 9.3.1, Android SDK platform 36, and Build Tools 36.0.0. The project intentionally uses the installed Gradle executable; the wrapper JAR is not committed.
+
+```sh
+gradle --version
+gradle --no-daemon --stacktrace :app:assembleDebug
+```
+
+Expected output:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+Verify the artifact before installation:
+
+```sh
+aapt dump badging app/build/outputs/apk/debug/app-debug.apk
+apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
+sha256sum app/build/outputs/apk/debug/app-debug.apk
+```
+
+A successful Gradle build, package/SDK inspection, and APK signature check are build evidence only. Physical installation and launch on the XT2417-1 remain separate device-level verification.
