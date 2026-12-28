@@ -3,7 +3,7 @@ name: APK Workspace CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "feature/motorola-native-android-terminal-20261226"]
 
 permissions:
   contents: read
