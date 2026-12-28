@@ -508,7 +508,7 @@ public final class MainActivity extends Activity {
 
     private JSONArray constraintsToJson(String value) {
         JSONArray array = new JSONArray();
-        for (String line : value.split("\\r?\\n")) {
+        for (String line : value.split("\\r?\n")) {
             String constraint = line.trim();
             if (!constraint.isEmpty()) array.put(constraint);
         }
@@ -825,28 +825,28 @@ public final class MainActivity extends Activity {
                 for (int i = 0; i < products.length() && accepted < 25; i++) {
                     JSONObject product = products.optJSONObject(i);
                     if (product == null || !isPublishedProduct(product)) continue;
-                    if (display.length() > 0) display.append("\\n\\n");
+                    if (display.length() > 0) display.append("\n\n");
                     display.append(product.optString("name"))
-                            .append("\\n")
+                            .append("\n")
                             .append(product.optString("category"))
                             .append(" · $")
                             .append(String.format(Locale.US, "%.2f", product.optLong("priceCents") / 100.0))
-                            .append("\\nSolution job: ")
+                            .append("\nSolution job: ")
                             .append(product.optString("solutionJobId"))
-                            .append("\\nArtifact SHA-256: ")
+                            .append("\nArtifact SHA-256: ")
                             .append(product.optString("artifactSha256"))
-                            .append("\\nEvidence SHA-256: ")
+                            .append("\nEvidence SHA-256: ")
                             .append(product.optString("evidenceBundleSha256"));
                     accepted++;
                 }
                 final String result = accepted == 0
                         ? "No products currently satisfy the authoritative publication contract. No local fallback products are shown."
-                        : accepted + " verified published product(s)\\n\\n" + display;
+                        : accepted + " verified published product(s)\n\n" + display;
                 runOnUiThread(() -> marketplaceView.setText(result));
                 setStatus("Marketplace catalog checked. " + accepted + " authoritative product(s) displayed.");
             } catch (Exception error) {
                 runOnUiThread(() -> marketplaceView.setText("Catalog unavailable or rejected: " + safeMessage(error) +
-                        "\\nNo local or unverified products are displayed."));
+                        "\nNo local or unverified products are displayed."));
                 setStatus("Marketplace catalog was not confirmed: " + safeMessage(error));
             }
         });
@@ -957,7 +957,7 @@ public final class MainActivity extends Activity {
     private String safeMessage(Exception error) {
         String message = error.getMessage();
         if (message == null || message.trim().isEmpty()) return error.getClass().getSimpleName();
-        String cleaned = message.replaceAll("[\\r\\n]+", " ");
+        String cleaned = message.replaceAll("[\\r\n]+", " ");
         return cleaned.substring(0, Math.min(220, cleaned.length()));
     }
 
