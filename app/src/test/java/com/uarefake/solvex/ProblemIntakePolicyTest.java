@@ -43,7 +43,8 @@ public final class ProblemIntakePolicyTest {
         assertNull(ProblemIntakePolicy.validateConstraintsJsonBytes(12_000));
         assertNotNull(validate(repeat("😀", 80), "Manufacturing", repeat("d", 20), Collections.emptyList(), "", Collections.emptyList()));
         assertNotNull(validate("Title", "Manufacturing", repeat("😀", 5_001), Collections.emptyList(), "", Collections.emptyList()));
-        assertNotNull(validate("Title", repeat("😀", 61), repeat("d", 20), Collections.emptyList(), "", Collections.emptyList()));
+        assertNotNull(validate("Title", repeat("😀", 60), repeat("d", 20), Collections.emptyList(), "", Collections.emptyList()));
+        assertNotNull(validate("Title", "Manufacturing", repeat("d", 20), Collections.emptyList(), repeat("😀", 1_001), Collections.emptyList()));
     }
 
     @Test public void enforcesAttachmentCountAndByteLimits() {
