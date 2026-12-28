@@ -25,7 +25,7 @@ public final class MainActivitySmokeTest {
 
     @Test public void submitRejectsMissingProblemTitleAndDescription() {
         onView(withText("Submit to SOLVEX / queue if offline")).perform(click());
-        onView(withText(containsString("Add a problem title and description before submitting")))
+        onView(withText(containsString("Problem title must be 1–160 characters.")))
                 .check(matches(isDisplayed()));
     }
 }
