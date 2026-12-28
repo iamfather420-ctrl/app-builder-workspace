@@ -26,6 +26,6 @@ The unified SOLVEX app workspace now includes a native Android terminal for the 
 
 ### Native Android app
 
-The Android app is the SOLVEX mobile workspace, not a Daisy-only shell. It includes tenant-authenticated problem intake, constraints and supporting documents, local/offline drafts, explicit submission queueing, tenant-scoped job readback, file sharing, and the same authoritative published marketplace catalog used by the public storefront. It also links to the shared SOLVEX terminal and Daisy cognition surface. The native app calls the existing Kinetic API; it does not bundle a second SOLVEX engine.
+The Android app is the SOLVEX mobile workspace, not a Daisy-only shell. It includes tenant-authenticated problem intake, constraints and supporting documents, local/offline drafts, explicit submission queueing, tenant-scoped job readback, file sharing, and the same authoritative published marketplace catalog used by the public storefront. It also embeds the shared SOLVEX workspace in a hardened HTTPS-only WebView with in-app navigation to Daisy AI-OUS, Paradox Engine nodes, execution, proofs, ledger, marketplace, cart, registry, Clean Web and the public business surface. The native app calls the existing Kinetic API and web application; it does not bundle a second SOLVEX engine.
 
 Manual draft saving is local-only. Only the explicit Submit action can queue a problem for server processing. See [Motorola Android build and acceptance](docs/MOTOROLA_ANDROID_TERMINAL.md) for build, test, security, and device-verification instructions.
