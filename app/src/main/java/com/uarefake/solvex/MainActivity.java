@@ -776,7 +776,7 @@ public final class MainActivity extends Activity {
                 bytes = output.toByteArray();
             }
             String text = new String(bytes, StandardCharsets.UTF_8);
-            if (text.indexOf('\u0000') >= 0) throw new IllegalArgumentException("Text documents cannot contain NUL bytes.");
+            if (text.indexOf(0) >= 0) throw new IllegalArgumentException("Text documents cannot contain NUL bytes.");
             if (!java.util.Arrays.equals(text.getBytes(StandardCharsets.UTF_8), bytes)) {
                 throw new IllegalArgumentException("Text documents must be valid UTF-8.");
             }
