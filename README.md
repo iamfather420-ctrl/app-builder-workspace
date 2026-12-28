@@ -22,3 +22,10 @@ A real Daisy JIT handoff remains unimplemented and must include the exact immuta
 ## Native Android terminal
 
 The unified SOLVEX app workspace now includes a native Android terminal for the Motorola XT2417-1. It uses the Kinetic API directly, stores problem drafts and supporting documents locally for offline capture, and shares files through Android's system Sharesheet (including Bluetooth when available). See [`docs/MOTOROLA_ANDROID_TERMINAL.md`](docs/MOTOROLA_ANDROID_TERMINAL.md) for the build, OIDC redirect, offline and device-verification requirements. Build with `npm run build:android` on a host with Gradle 9.3.1 and Android SDK 36.
+
+
+### Native Android app
+
+The Android app is the SOLVEX mobile workspace, not a Daisy-only shell. It includes tenant-authenticated problem intake, constraints and supporting documents, local/offline drafts, explicit submission queueing, tenant-scoped job readback, file sharing, and the same authoritative published marketplace catalog used by the public storefront. It also links to the shared SOLVEX terminal and Daisy cognition surface. The native app calls the existing Kinetic API; it does not bundle a second SOLVEX engine.
+
+Manual draft saving is local-only. Only the explicit Submit action can queue a problem for server processing. See [Motorola Android build and acceptance](docs/MOTOROLA_ANDROID_TERMINAL.md) for build, test, security, and device-verification instructions.
