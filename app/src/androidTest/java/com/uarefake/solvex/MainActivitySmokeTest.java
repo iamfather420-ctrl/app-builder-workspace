@@ -20,7 +20,7 @@ public final class MainActivitySmokeTest {
 
     @Test public void manualSaveCreatesLocalDraftWithoutSubmitting() {
         onView(withText("Save draft on this device")).perform(click());
-        onView(withText(containsString("LOCAL_DRAFT"))).check(matches(isDisplayed()));
+        onView(withText(containsString("Local draft saved"))).check(matches(isDisplayed()));
     }
 
     @Test public void submitRejectsMissingProblemTitleAndDescription() {
