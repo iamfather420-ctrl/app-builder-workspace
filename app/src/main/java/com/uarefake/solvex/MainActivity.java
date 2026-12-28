@@ -477,7 +477,8 @@ public final class MainActivity extends Activity {
         draft.constraintsJson = constraintsToJson(constraintsField.getText().toString()).toString();
         draft.attachments.clear();
         draft.attachments.addAll(attachments);
-        if (draft.status.equals("LOCAL_DRAFT")) draft.status = "QUEUED";
+        // Saving is a local-only action. Queueing happens only when the user explicitly submits.
+        draft.status = DraftStatusPolicy.afterManualSave(draft.status);
         drafts.save(draft);
         activeDraftId = draft.id;
         renderDrafts();
@@ -494,7 +495,14 @@ public final class MainActivity extends Activity {
     }
 
     private void submitCurrentDraft() {
+        if (titleField.getText().toString().trim().isEmpty() ||
+                descriptionField.getText().toString().trim().isEmpty()) {
+            setStatus("Add a problem title and description before submitting. You can still save an incomplete local draft.");
+            return;
+        }
         DraftStore.Draft draft = saveDraftFromForm();
+        draft.status = "QUEUED";
+        drafts.save(draft);
         if (!isNetworkAvailable()) {
             drafts.updateState(draft.id, "QUEUED_OFFLINE", draft.problemId, draft.jobId);
             setStatus("Saved locally. Connect to submit; no engine execution occurs offline.");
@@ -517,7 +525,7 @@ public final class MainActivity extends Activity {
         }
         io.execute(() -> {
             for (DraftStore.Draft draft : drafts.list()) {
-                if (draft.status.startsWith("QUEUED") || draft.status.equals("WAITING_FOR_SIGN_IN") || draft.status.equals("PROBLEM_PERSISTED") || draft.status.equals("TRIAL_BLOCKED")) {
+                if (DraftStatusPolicy.shouldSync(draft.status)) {
                     syncOneDraft(draft.id);
                 }
             }
