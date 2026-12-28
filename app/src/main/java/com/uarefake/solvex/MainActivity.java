@@ -747,14 +747,19 @@ public final class MainActivity extends Activity {
         int count;
         try (InputStream input = getContentResolver().openInputStream(uri)) {
             if (input == null) throw new IllegalStateException("Cannot inspect the selected file.");
-            count = input.read(head);
+            count = 0;
+            int read;
+            while (count < head.length && (read = input.read(head, count, head.length - count)) != -1) {
+                count += read;
+            }
         }
         String lower = name.toLowerCase(Locale.ROOT);
         if (count >= 5 && new String(head, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) {
             if (!lower.endsWith(".pdf")) throw new IllegalArgumentException("PDF content must use a .pdf filename.");
             return "application/pdf";
         }
-        if (count >= 8 && (head[0] & 255) == 137 && head[1] == 80 && head[2] == 78 && head[3] == 71) {
+        if (count >= 8 && (head[0] & 255) == 137 && head[1] == 80 && head[2] == 78 &&
+                head[3] == 71 && head[4] == 13 && head[5] == 10 && head[6] == 26 && head[7] == 10) {
             if (!lower.endsWith(".png")) throw new IllegalArgumentException("PNG content must use a .png filename.");
             return "image/png";
         }
