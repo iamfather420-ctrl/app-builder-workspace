@@ -4,10 +4,19 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class WorkspaceNavigationPolicyTest {
-    @Test public void allowsHttpsWorkspaceAndIdentityProviderDestinations() {
+    @Test public void allowsOnlyOfficialHttpsWorkspaceDestinations() {
         assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/space/daisy"));
         assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.com/store"));
-        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://identity.example.com/authorize"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://www.uarefake.space/terminal"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://www.uarefake.com"));
+    }
+
+    @Test public void rejectsUntrustedHttpsHostsAndLookalikes() {
+        assertFalse(WorkspaceNavigationPolicy.isAllowed("https://identity.example.com/authorize"));
+        assertFalse(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space.attacker.example"));
+        assertFalse(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space@attacker.example"));
+        assertFalse(WorkspaceNavigationPolicy.isAllowed("https://evil-uarefake.com"));
+        assertFalse(WorkspaceNavigationPolicy.isAllowed("https://sub.uarefake.space"));
     }
 
     @Test public void rejectsCleartextAndLocalFileSchemes() {
