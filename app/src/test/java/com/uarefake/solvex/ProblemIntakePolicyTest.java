@@ -12,6 +12,10 @@ public final class ProblemIntakePolicyTest {
         return ProblemIntakePolicy.validate(title, industry, description, constraints, outcome, sizes);
     }
 
+    @Test public void usesTheAuthoritativeMultipartDocumentField() {
+        assertEquals("supporting_documents", ProblemIntakePolicy.DOCUMENT_MULTIPART_FIELD);
+    }
+
     @Test public void acceptsValidProblemAndSupportingDocuments() {
         assertNull(validate("Supplier mismatch", "Manufacturing",
                 "Supplier records disagree with inventory and block order release.",
