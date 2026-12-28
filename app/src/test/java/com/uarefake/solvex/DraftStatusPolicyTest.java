@@ -19,9 +19,11 @@ public final class DraftStatusPolicyTest {
         assertTrue(DraftStatusPolicy.shouldSync("QUEUED_OFFLINE"));
         assertTrue(DraftStatusPolicy.shouldSync("WAITING_FOR_SIGN_IN"));
         assertTrue(DraftStatusPolicy.shouldSync("PROBLEM_PERSISTED"));
+        assertTrue(DraftStatusPolicy.shouldSync("QUEUED_RETRY"));
         assertFalse(DraftStatusPolicy.shouldSync("LOCAL_DRAFT"));
         assertFalse(DraftStatusPolicy.shouldSync("TRIAL_RUNNING"));
         assertFalse(DraftStatusPolicy.shouldSync("TRIAL_BLOCKED"));
+        assertFalse(DraftStatusPolicy.shouldSync("SUBMISSION_BLOCKED"));
         assertFalse(DraftStatusPolicy.shouldSync(null));
     }
 }
