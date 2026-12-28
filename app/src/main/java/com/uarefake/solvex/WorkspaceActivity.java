@@ -2,12 +2,10 @@ package com.uarefake.solvex;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.SafeBrowsingResponse;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -33,6 +31,7 @@ public final class WorkspaceActivity extends Activity {
     private WebView webView;
     private TextView titleView;
     private TextView statusView;
+    private String lastRequestedUrl;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -61,6 +60,7 @@ public final class WorkspaceActivity extends Activity {
 
         HorizontalScrollView navigation = new HorizontalScrollView(this);
         navigation.setHorizontalScrollBarEnabled(false);
+        navigation.setContentDescription("SOLVEX module navigation");
         LinearLayout navItems = new LinearLayout(this);
         navItems.setOrientation(LinearLayout.HORIZONTAL);
         addNavigation(navItems, "Home", "/terminal");
@@ -158,7 +158,12 @@ public final class WorkspaceActivity extends Activity {
             return;
         }
         titleView.setText("SOLVEX Workspace");
+        lastRequestedUrl = url;
         webView.loadUrl(url);
+    }
+
+    String lastRequestedUrlForTest() {
+        return lastRequestedUrl;
     }
 
     private void openInBrowser() {
