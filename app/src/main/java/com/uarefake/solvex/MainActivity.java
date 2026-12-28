@@ -517,8 +517,9 @@ public final class MainActivity extends Activity {
 
     private void submitCurrentDraft() {
         ArrayList<String> constraints = new ArrayList<>();
-        for (int i = 0; i < constraintsToJson(constraintsField.getText().toString()).length(); i++) {
-            constraints.add(constraintsToJson(constraintsField.getText().toString()).optString(i));
+        JSONArray constraintArray = constraintsToJson(constraintsField.getText().toString());
+        for (int i = 0; i < constraintArray.length(); i++) {
+            constraints.add(constraintArray.optString(i));
         }
         ArrayList<Long> attachmentSizes = new ArrayList<>();
         for (DraftStore.Attachment attachment : attachments) {
@@ -605,9 +606,20 @@ public final class MainActivity extends Activity {
                 setStatus("Problem is already linked to job " + draft.jobId + ".");
             }
         } catch (Exception error) {
-            String status = draft.problemId.isEmpty() ? "SUBMISSION_BLOCKED" : "TRIAL_BLOCKED";
+            String status;
+            if (!draft.problemId.isEmpty()) {
+                status = "TRIAL_BLOCKED";
+            } else if (error instanceof ApiException && (((ApiException) error).status == 401 ||
+                    ((ApiException) error).status == 403)) {
+                status = "WAITING_FOR_SIGN_IN";
+            } else if (!(error instanceof ApiException) || ((ApiException) error).status >= 500) {
+                status = "QUEUED_RETRY";
+            } else {
+                status = "SUBMISSION_BLOCKED";
+            }
             drafts.updateState(draft.id, status, draft.problemId, draft.jobId);
-            setStatus("SOLVEX did not confirm the requested step: " + safeMessage(error));
+            setStatus("SOLVEX did not confirm the requested step: " + safeMessage(error) +
+                    ("QUEUED_RETRY".equals(status) ? " The draft remains retryable from Sync queued drafts." : ""));
         } finally {
             runOnUiThread(this::renderDrafts);
         }
