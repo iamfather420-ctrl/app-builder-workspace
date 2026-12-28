@@ -68,6 +68,7 @@ public final class MainActivity extends Activity {
     private TextView authView;
     private TextView attachmentView;
     private TextView jobView;
+    private TextView marketplaceView;
     private LinearLayout draftList;
     private EditText titleField;
     private EditText industryField;
@@ -172,6 +173,26 @@ public final class MainActivity extends Activity {
         Button shareAttachment = button("Share latest attachment via Android / Bluetooth");
         shareAttachment.setOnClickListener(v -> shareLatestAttachment());
         root.addView(shareAttachment, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
+
+        root.addView(label("VERIFIED SOLVEX MARKETPLACE", 12, ACCENT),
+                margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 22, 0, 8));
+        marketplaceView = label("Catalog has not been loaded. Only backend-published products with valid artifact and evidence digests are displayed.", 12, MUTED);
+        root.addView(marketplaceView);
+        Button refreshCatalog = button("Load / refresh verified catalog");
+        refreshCatalog.setOnClickListener(v -> loadMarketplaceCatalog());
+        root.addView(refreshCatalog, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
+
+        root.addView(label("CONNECTED SOLVEX SURFACES", 12, ACCENT),
+                margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 22, 0, 8));
+        Button terminal = button("Open SOLVEX terminal");
+        terminal.setOnClickListener(v -> openSurface("https://uarefake.space/terminal"));
+        root.addView(terminal);
+        Button daisy = button("Open Daisy cognition");
+        daisy.setOnClickListener(v -> openSurface("https://uarefake.space/space/daisy"));
+        root.addView(daisy, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
+        Button business = button("Open business marketplace");
+        business.setOnClickListener(v -> openSurface("https://uarefake.com/store"));
+        root.addView(business, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
 
         root.addView(label("SAVED ON THIS DEVICE", 12, ACCENT), margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 22, 0, 8));
         draftList = new LinearLayout(this);
@@ -771,6 +792,80 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             return "";
         }
+    }
+
+    private void openSurface(String address) {
+        try {
+            Uri uri = Uri.parse(address);
+            String host = uri.getHost();
+            if (!"https".equals(uri.getScheme()) ||
+                    !("uarefake.space".equals(host) || "uarefake.com".equals(host))) {
+                throw new IllegalArgumentException("Only official SOLVEX HTTPS surfaces can be opened.");
+            }
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (Exception error) {
+            setStatus("SOLVEX surface could not be opened: " + safeMessage(error));
+        }
+    }
+
+    private void loadMarketplaceCatalog() {
+        if (marketplaceView == null) return;
+        marketplaceView.setText("Loading authoritative published catalog…");
+        io.execute(() -> {
+            try {
+                JSONObject payload = requestJson("/api/enterprise/marketplace/catalog", "GET", null, null);
+                if (!"AUTHORITATIVE_PUBLISHED_CATALOG".equals(payload.optString("state")) ||
+                        payload.optBoolean("execution_authorized", true)) {
+                    throw new IllegalStateException("Catalog authority contract was not satisfied.");
+                }
+                JSONArray products = payload.optJSONArray("products");
+                if (products == null) throw new IllegalStateException("Catalog response did not contain a products list.");
+                StringBuilder display = new StringBuilder();
+                int accepted = 0;
+                for (int i = 0; i < products.length() && accepted < 25; i++) {
+                    JSONObject product = products.optJSONObject(i);
+                    if (product == null || !isPublishedProduct(product)) continue;
+                    if (display.length() > 0) display.append("\\n\\n");
+                    display.append(product.optString("name"))
+                            .append("\\n")
+                            .append(product.optString("category"))
+                            .append(" · $")
+                            .append(String.format(Locale.US, "%.2f", product.optLong("priceCents") / 100.0))
+                            .append("\\nSolution job: ")
+                            .append(product.optString("solutionJobId"))
+                            .append("\\nArtifact SHA-256: ")
+                            .append(product.optString("artifactSha256"))
+                            .append("\\nEvidence SHA-256: ")
+                            .append(product.optString("evidenceBundleSha256"));
+                    accepted++;
+                }
+                final String result = accepted == 0
+                        ? "No products currently satisfy the authoritative publication contract. No local fallback products are shown."
+                        : accepted + " verified published product(s)\\n\\n" + display;
+                runOnUiThread(() -> marketplaceView.setText(result));
+                setStatus("Marketplace catalog checked. " + accepted + " authoritative product(s) displayed.");
+            } catch (Exception error) {
+                runOnUiThread(() -> marketplaceView.setText("Catalog unavailable or rejected: " + safeMessage(error) +
+                        "\\nNo local or unverified products are displayed."));
+                setStatus("Marketplace catalog was not confirmed: " + safeMessage(error));
+            }
+        });
+    }
+
+    private boolean isPublishedProduct(JSONObject product) {
+        String artifact = product.optString("artifactSha256", "");
+        String evidence = product.optString("evidenceBundleSha256", "");
+        return !product.optString("id", "").isEmpty()
+                && !product.optString("slug", "").isEmpty()
+                && !product.optString("name", "").isEmpty()
+                && !product.optString("category", "").isEmpty()
+                && product.optLong("priceCents", 0) > 0
+                && "USD".equals(product.optString("currency"))
+                && artifact.matches("[a-f0-9]{64}")
+                && evidence.matches("[a-f0-9]{64}")
+                && "available".equals(product.optString("availability"))
+                && product.optBoolean("approvedForCommercialRelease", false)
+                && !product.optString("solutionJobId", "").isEmpty();
     }
 
     private void refreshSelectedJob() {
