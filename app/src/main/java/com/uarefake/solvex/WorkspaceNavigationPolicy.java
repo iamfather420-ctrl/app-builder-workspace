@@ -13,7 +13,10 @@ public final class WorkspaceNavigationPolicy {
             if (!uri.isAbsolute() || !"https".equalsIgnoreCase(uri.getScheme())) return false;
             if (uri.getHost() == null || uri.getHost().trim().isEmpty()) return false;
             if (uri.getUserInfo() != null) return false;
-            return uri.getPort() == -1 || uri.getPort() == 443;
+            if (uri.getPort() != -1 && uri.getPort() != 443) return false;
+            String host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
+            return "uarefake.space".equals(host) || "www.uarefake.space".equals(host) ||
+                    "uarefake.com".equals(host) || "www.uarefake.com".equals(host);
         } catch (Exception error) {
             return false;
         }
