@@ -648,7 +648,7 @@ public final class MainActivity extends Activity {
                 File file = new File(attachment.path);
                 if (!file.isFile() || file.length() > MAX_FILE_BYTES) throw new IllegalStateException("An attached file is missing or exceeds 512 KiB.");
                 out.writeBytes("--" + boundary + "\r\n");
-                out.writeBytes("Content-Disposition: form-data; name=\"files\"; filename=\"" + safeFileName(attachment.fileName) + "\"\r\n");
+                out.writeBytes("Content-Disposition: form-data; name=\"" + ProblemIntakePolicy.DOCUMENT_MULTIPART_FIELD + "\"; filename=\"" + safeFileName(attachment.fileName) + "\"\r\n");
                 out.writeBytes("Content-Type: " + attachment.contentType + "\r\n\r\n");
                 try (FileInputStream input = new FileInputStream(file)) {
                     byte[] buffer = new byte[8192];
