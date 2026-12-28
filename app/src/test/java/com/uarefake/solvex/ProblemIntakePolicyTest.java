@@ -38,6 +38,14 @@ public final class ProblemIntakePolicyTest {
         assertNotNull(validate("Title", "Manufacturing", repeat("d", 20), Collections.emptyList(), repeat("x", 4001), Collections.emptyList()));
     }
 
+    @Test public void enforcesMultipartUtf8ByteLimits() {
+        assertNotNull(ProblemIntakePolicy.validateConstraintsJsonBytes(12_001));
+        assertNull(ProblemIntakePolicy.validateConstraintsJsonBytes(12_000));
+        assertNotNull(validate(repeat("😀", 80), "Manufacturing", repeat("d", 20), Collections.emptyList(), "", Collections.emptyList()));
+        assertNotNull(validate("Title", "Manufacturing", repeat("😀", 5_001), Collections.emptyList(), "", Collections.emptyList()));
+        assertNotNull(validate("Title", repeat("😀", 61), repeat("d", 20), Collections.emptyList(), "", Collections.emptyList()));
+    }
+
     @Test public void enforcesAttachmentCountAndByteLimits() {
         assertNotNull(validate("Title", "Manufacturing", repeat("d", 20), Collections.emptyList(), "",
                 Arrays.asList(1L, 1L, 1L, 1L)));
