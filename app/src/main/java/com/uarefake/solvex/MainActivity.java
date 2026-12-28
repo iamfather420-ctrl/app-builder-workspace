@@ -539,6 +539,10 @@ public final class MainActivity extends Activity {
                 outcomeField.getText().toString(),
                 attachmentSizes
         );
+        if (validation == null) {
+            validation = ProblemIntakePolicy.validateConstraintsJsonBytes(
+                    constraintArray.toString().getBytes(StandardCharsets.UTF_8).length);
+        }
         if (validation != null) {
             setStatus(validation + " You can still save an incomplete local draft.");
             return;
@@ -772,6 +776,7 @@ public final class MainActivity extends Activity {
                 bytes = output.toByteArray();
             }
             String text = new String(bytes, StandardCharsets.UTF_8);
+            if (text.indexOf('\u0000') >= 0) throw new IllegalArgumentException("Text documents cannot contain NUL bytes.");
             if (!java.util.Arrays.equals(text.getBytes(StandardCharsets.UTF_8), bytes)) {
                 throw new IllegalArgumentException("Text documents must be valid UTF-8.");
             }
