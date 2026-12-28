@@ -611,17 +611,10 @@ public final class MainActivity extends Activity {
                 setStatus("Problem is already linked to job " + draft.jobId + ".");
             }
         } catch (Exception error) {
-            String status;
-            if (!draft.problemId.isEmpty()) {
-                status = "TRIAL_BLOCKED";
-            } else if (error instanceof ApiException && (((ApiException) error).status == 401 ||
-                    ((ApiException) error).status == 403)) {
-                status = "WAITING_FOR_SIGN_IN";
-            } else if (!(error instanceof ApiException) || ((ApiException) error).status >= 500) {
-                status = "QUEUED_RETRY";
-            } else {
-                status = "SUBMISSION_BLOCKED";
-            }
+            boolean unauthorized = error instanceof ApiException &&
+                    (((ApiException) error).status == 401 || ((ApiException) error).status == 403);
+            boolean transientFailure = !(error instanceof ApiException) || ((ApiException) error).status >= 500;
+            String status = DraftStatusPolicy.afterSyncFailure(!draft.problemId.isEmpty(), unauthorized, transientFailure);
             drafts.updateState(draft.id, status, draft.problemId, draft.jobId);
             setStatus("SOLVEX did not confirm the requested step: " + safeMessage(error) +
                     ("QUEUED_RETRY".equals(status) ? " The draft remains retryable from Sync queued drafts." : ""));
