@@ -855,17 +855,19 @@ public final class MainActivity extends Activity {
     private boolean isPublishedProduct(JSONObject product) {
         String artifact = product.optString("artifactSha256", "");
         String evidence = product.optString("evidenceBundleSha256", "");
-        return !product.optString("id", "").isEmpty()
-                && !product.optString("slug", "").isEmpty()
-                && !product.optString("name", "").isEmpty()
-                && !product.optString("category", "").isEmpty()
-                && product.optLong("priceCents", 0) > 0
-                && "USD".equals(product.optString("currency"))
-                && artifact.matches("[a-f0-9]{64}")
-                && evidence.matches("[a-f0-9]{64}")
-                && "available".equals(product.optString("availability"))
-                && product.optBoolean("approvedForCommercialRelease", false)
-                && !product.optString("solutionJobId", "").isEmpty();
+        return CatalogPublicationPolicy.isEligible(
+                product.optString("id", ""),
+                product.optString("slug", ""),
+                product.optString("name", ""),
+                product.optString("category", ""),
+                product.optLong("priceCents", 0),
+                product.optString("currency", ""),
+                artifact,
+                evidence,
+                product.optString("availability", ""),
+                product.optBoolean("approvedForCommercialRelease", false),
+                product.optString("solutionJobId", "")
+        );
     }
 
     private void refreshSelectedJob() {
