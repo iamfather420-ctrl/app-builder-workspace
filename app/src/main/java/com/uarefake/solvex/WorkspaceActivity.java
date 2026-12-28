@@ -126,6 +126,20 @@ public final class WorkspaceActivity extends Activity {
                 statusView.setText("Secure workspace · " + Uri.parse(url).getHost());
             }
 
+            @Override public void onReceivedError(WebView view, WebResourceRequest request,
+                                                   android.webkit.WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    statusView.setText("Workspace could not load: " + error.getDescription());
+                }
+            }
+
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                                       android.webkit.WebResourceResponse response) {
+                if (request.isForMainFrame() && response.getStatusCode() >= 400) {
+                    statusView.setText("Workspace returned HTTP " + response.getStatusCode() + ".");
+                }
+            }
+
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler,
                                                      android.net.http.SslError error) {
                 handler.cancel();
@@ -226,6 +240,9 @@ public final class WorkspaceActivity extends Activity {
             webView.stopLoading();
             webView.setWebChromeClient(null);
             webView.setWebViewClient(null);
+            if (webView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) webView.getParent()).removeView(webView);
+            }
             webView.destroy();
             webView = null;
         }
