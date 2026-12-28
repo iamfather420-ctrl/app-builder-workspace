@@ -13,6 +13,7 @@ public final class DraftStatusPolicy {
         if (status == null) return false;
         return status.startsWith("QUEUED")
                 || "WAITING_FOR_SIGN_IN".equals(status)
-                || "PROBLEM_PERSISTED".equals(status);
+                || "PROBLEM_PERSISTED".equals(status)
+                || "QUEUED_RETRY".equals(status);
     }
 }
