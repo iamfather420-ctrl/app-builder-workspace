@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
 
         root.addView(label("CONNECTED SOLVEX SURFACES", 12, ACCENT),
                 margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 22, 0, 8));
-        Button terminal = button("Open SOLVEX terminal");
+        Button terminal = button("Open full SOLVEX workspace");
         terminal.setOnClickListener(v -> openSurface("https://uarefake.space/terminal"));
         root.addView(terminal);
         Button daisy = button("Open Daisy cognition");
