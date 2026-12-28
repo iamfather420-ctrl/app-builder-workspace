@@ -858,9 +858,12 @@ public final class MainActivity extends Activity {
                     !("uarefake.space".equals(host) || "uarefake.com".equals(host))) {
                 throw new IllegalArgumentException("Only official SOLVEX HTTPS surfaces can be opened.");
             }
-            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            Intent workspace = new Intent(this, WorkspaceActivity.class);
+            workspace.putExtra(WorkspaceActivity.EXTRA_URL, uri.toString());
+            workspace.putExtra(WorkspaceActivity.EXTRA_TITLE, "SOLVEX Workspace");
+            startActivity(workspace);
         } catch (Exception error) {
-            setStatus("SOLVEX surface could not be opened: " + safeMessage(error));
+            setStatus("SOLVEX workspace could not be opened: " + safeMessage(error));
         }
     }
 
