@@ -503,6 +503,7 @@ public final class MainActivity extends Activity {
         drafts.save(draft);
         activeDraftId = draft.id;
         renderDrafts();
+        setStatus("Local draft saved. No submission or engine execution was started.");
         return draft;
     }
 
