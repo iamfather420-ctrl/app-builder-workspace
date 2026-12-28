@@ -15,7 +15,7 @@ This native Android application is part of the unified SOLVEX application worksp
 - Problem drafts and attachment metadata are stored in the app's private SQLite database.
 - Supporting files are copied into app-private storage, with limits matching the Kinetic intake contract: up to 3 files, 512 KiB each, 600 KiB combined.
 - A draft can be created, edited, reopened, exported, and queued while offline.
-- Submission and job readback require a network connection and a verified SOLVEX tenant session. A queued draft is not represented as an executed solution. Transient pre-persistence network/server failures remain in the retry queue; hard validation/authorization failures remain blocked until the user corrects the issue or signs in again.
+- Submission and job readback require a network connection and a verified SOLVEX tenant session. A queued draft is not represented as an executed solution. Transient network/server failures remain retryable even when the problem record was already persisted but the customer-trial dispatch did not complete. Authentication failures wait for sign-in; hard validation or policy failures remain blocked until corrected.
 
 ## Bluetooth file transfer
 
