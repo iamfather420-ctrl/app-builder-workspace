@@ -4,6 +4,8 @@ import java.util.List;
 
 /** Client-side validation matching the authoritative Kinetic problem intake limits. */
 public final class ProblemIntakePolicy {
+    public static final String DOCUMENT_MULTIPART_FIELD = "supporting_documents";
+
     private ProblemIntakePolicy() { }
 
     public static String validate(
