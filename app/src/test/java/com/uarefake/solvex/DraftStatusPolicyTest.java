@@ -14,6 +14,15 @@ public final class DraftStatusPolicyTest {
         assertEquals("QUEUED_OFFLINE", DraftStatusPolicy.afterManualSave("QUEUED_OFFLINE"));
     }
 
+    @Test public void transientTrialFailuresRemainRetryableAfterProblemPersistence() {
+        assertEquals("WAITING_FOR_SIGN_IN", DraftStatusPolicy.afterSyncFailure(true, true, false));
+        assertEquals("QUEUED_RETRY", DraftStatusPolicy.afterSyncFailure(true, false, true));
+        assertEquals("TRIAL_BLOCKED", DraftStatusPolicy.afterSyncFailure(true, false, false));
+        assertEquals("QUEUED_RETRY", DraftStatusPolicy.afterSyncFailure(false, false, true));
+        assertEquals("SUBMISSION_BLOCKED", DraftStatusPolicy.afterSyncFailure(false, false, false));
+        assertTrue(DraftStatusPolicy.shouldSync(DraftStatusPolicy.afterSyncFailure(true, false, true)));
+    }
+
     @Test public void onlyExplicitlyQueuedOrPersistedDraftsSync() {
         assertTrue(DraftStatusPolicy.shouldSync("QUEUED"));
         assertTrue(DraftStatusPolicy.shouldSync("QUEUED_OFFLINE"));
