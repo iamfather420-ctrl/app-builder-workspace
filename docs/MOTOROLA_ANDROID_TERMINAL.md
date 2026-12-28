@@ -41,7 +41,8 @@ The native app includes:
 - A strict distinction between saving a draft and submitting it: **Save draft** never queues or submits; **Submit** validates the title and description before contacting Kinetic.
 - Tenant-scoped job readback, draft export, and user-approved Android Sharesheet file transfer.
 - A live marketplace reader that accepts only the authoritative published-catalog envelope and products with a positive USD price, commercial-release approval, solution-job identity, and valid artifact/evidence SHA-256 digests. It displays no local fallback products.
-- HTTPS shortcuts to the shared SOLVEX terminal, Daisy cognition surface, and public business marketplace. These open the official web surfaces in the user's browser; they do not create a second engine or claim that browser sign-in is shared with the native app.
+- An integrated native workspace shell with in-app navigation to the shared SOLVEX terminal, problem intake, Daisy AI-OUS, Paradox Engine nodes, execution, proofs, ledger, marketplace, cart, registry, Clean Web, and the public business surface. These modules load the existing SOLVEX web application inside a hardened WebView; they do not create a second engine.
+- The workspace enables the JavaScript and DOM-storage features required by the web application, but disables file/content access, local-file cross-origin access, mixed content, multiple windows, and native JavaScript bridges. Navigation is HTTPS-only, third-party cookies are disabled, and TLS certificate errors are rejected.
 
 ## Build and verification
 
