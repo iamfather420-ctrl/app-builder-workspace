@@ -33,6 +33,16 @@ MOBILE_OIDC_REDIRECT_URI=http://127.0.0.1:49152/callback
 
 The exact URI must also be allowlisted for the existing OIDC client. If it is absent or invalid, the API omits it and native sign-in fails closed. The returned session token is verified against the tenant-session endpoint and encrypted at rest with Android Keystore AES-GCM.
 
+## Native SOLVEX app functionality
+
+The native app includes:
+- Tenant sign-in using the Kinetic mobile OIDC contract, PKCE and encrypted Android Keystore session storage.
+- Problem intake, constraints, supporting documents, local drafts and explicit queued submission.
+- A strict distinction between saving a draft and submitting it: **Save draft** never queues or submits; **Submit** validates the title and description before contacting Kinetic.
+- Tenant-scoped job readback, draft export, and user-approved Android Sharesheet file transfer.
+- A live marketplace reader that accepts only the authoritative published-catalog envelope and products with a positive USD price, commercial-release approval, solution-job identity, and valid artifact/evidence SHA-256 digests. It displays no local fallback products.
+- HTTPS shortcuts to the shared SOLVEX terminal, Daisy cognition surface, and public business marketplace. These open the official web surfaces in the user's browser; they do not create a second engine or claim that browser sign-in is shared with the native app.
+
 ## Build and verification
 
 Use Gradle 9.3.1, Android SDK platform 36, and Build Tools 36.0.0. The project intentionally uses the installed Gradle executable; the wrapper JAR is not committed.
@@ -40,7 +50,10 @@ Use Gradle 9.3.1, Android SDK platform 36, and Build Tools 36.0.0. The project i
 ```sh
 gradle --version
 gradle --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest
+gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 ```
+
+The instrumentation suite exercises local-only draft saving and required-field validation on explicit submission. The GitHub Actions workflow builds the APK, runs unit tests, starts an Android 35 emulator for instrumentation tests, inspects the package/signature, and uploads the debug artifact.
 
 Expected output:
 
