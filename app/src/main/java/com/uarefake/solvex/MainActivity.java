@@ -732,10 +732,19 @@ public final class MainActivity extends Activity {
             if (input == null) throw new IllegalStateException("Cannot inspect the selected file.");
             count = input.read(head);
         }
-        if (count >= 5 && new String(head, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) return "application/pdf";
-        if (count >= 8 && (head[0] & 255) == 137 && head[1] == 80 && head[2] == 78 && head[3] == 71) return "image/png";
-        if (count >= 3 && (head[0] & 255) == 255 && (head[1] & 255) == 216 && (head[2] & 255) == 255) return "image/jpeg";
         String lower = name.toLowerCase(Locale.ROOT);
+        if (count >= 5 && new String(head, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) {
+            if (!lower.endsWith(".pdf")) throw new IllegalArgumentException("PDF content must use a .pdf filename.");
+            return "application/pdf";
+        }
+        if (count >= 8 && (head[0] & 255) == 137 && head[1] == 80 && head[2] == 78 && head[3] == 71) {
+            if (!lower.endsWith(".png")) throw new IllegalArgumentException("PNG content must use a .png filename.");
+            return "image/png";
+        }
+        if (count >= 3 && (head[0] & 255) == 255 && (head[1] & 255) == 216 && (head[2] & 255) == 255) {
+            if (!lower.endsWith(".jpg") && !lower.endsWith(".jpeg")) throw new IllegalArgumentException("JPEG content must use a .jpg or .jpeg filename.");
+            return "image/jpeg";
+        }
         if (lower.endsWith(".json") || lower.endsWith(".txt")) {
             byte[] bytes;
             try (InputStream input = getContentResolver().openInputStream(uri);
@@ -754,11 +763,11 @@ public final class MainActivity extends Activity {
                 throw new IllegalArgumentException("Text documents must be valid UTF-8.");
             }
             boolean validJson = false;
-            try { new JSONObject(text); validJson = true; }
-            catch (Exception ignored) {
-                try { new JSONArray(text); validJson = true; }
-                catch (Exception ignoredArray) { }
-            }
+            try {
+                org.json.JSONTokener tokener = new org.json.JSONTokener(text);
+                tokener.nextValue();
+                validJson = tokener.nextClean() == 0;
+            } catch (Exception ignored) { }
             if (lower.endsWith(".json")) {
                 if (!validJson) throw new IllegalArgumentException("A .json document must contain valid JSON.");
                 return "application/json";
