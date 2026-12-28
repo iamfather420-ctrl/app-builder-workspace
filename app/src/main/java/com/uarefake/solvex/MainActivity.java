@@ -516,9 +516,29 @@ public final class MainActivity extends Activity {
     }
 
     private void submitCurrentDraft() {
-        if (titleField.getText().toString().trim().isEmpty() ||
-                descriptionField.getText().toString().trim().isEmpty()) {
-            setStatus("Add a problem title and description before submitting. You can still save an incomplete local draft.");
+        ArrayList<String> constraints = new ArrayList<>();
+        for (int i = 0; i < constraintsToJson(constraintsField.getText().toString()).length(); i++) {
+            constraints.add(constraintsToJson(constraintsField.getText().toString()).optString(i));
+        }
+        ArrayList<Long> attachmentSizes = new ArrayList<>();
+        for (DraftStore.Attachment attachment : attachments) {
+            File file = new File(attachment.path);
+            if (!file.isFile() || file.length() != attachment.sizeBytes) {
+                setStatus("A supporting document is missing or changed. Remove it and attach it again.");
+                return;
+            }
+            attachmentSizes.add(file.length());
+        }
+        String validation = ProblemIntakePolicy.validate(
+                titleField.getText().toString(),
+                industryField.getText().toString(),
+                descriptionField.getText().toString(),
+                constraints,
+                outcomeField.getText().toString(),
+                attachmentSizes
+        );
+        if (validation != null) {
+            setStatus(validation + " You can still save an incomplete local draft.");
             return;
         }
         DraftStore.Draft draft = saveDraftFromForm();
@@ -716,10 +736,37 @@ public final class MainActivity extends Activity {
         if (count >= 8 && (head[0] & 255) == 137 && head[1] == 80 && head[2] == 78 && head[3] == 71) return "image/png";
         if (count >= 3 && (head[0] & 255) == 255 && (head[1] & 255) == 216 && (head[2] & 255) == 255) return "image/jpeg";
         String lower = name.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".json") || lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".csv")) {
-            return lower.endsWith(".json") ? "application/json" : "text/plain";
+        if (lower.endsWith(".json") || lower.endsWith(".txt")) {
+            byte[] bytes;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                if (input == null) throw new IllegalStateException("Cannot inspect the selected text file.");
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, read);
+                    if (output.size() > MAX_FILE_BYTES) throw new IllegalArgumentException("Each supporting document must be 512 KiB or smaller.");
+                }
+                bytes = output.toByteArray();
+            }
+            String text = new String(bytes, StandardCharsets.UTF_8);
+            if (!java.util.Arrays.equals(text.getBytes(StandardCharsets.UTF_8), bytes)) {
+                throw new IllegalArgumentException("Text documents must be valid UTF-8.");
+            }
+            boolean validJson = false;
+            try { new JSONObject(text); validJson = true; }
+            catch (Exception ignored) {
+                try { new JSONArray(text); validJson = true; }
+                catch (Exception ignoredArray) { }
+            }
+            if (lower.endsWith(".json")) {
+                if (!validJson) throw new IllegalArgumentException("A .json document must contain valid JSON.");
+                return "application/json";
+            }
+            if (validJson) throw new IllegalArgumentException("JSON content must use a .json filename, not .txt.");
+            return "text/plain";
         }
-        throw new IllegalArgumentException("Supported documents: PDF, PNG, JPEG, JSON or plain text.");
+        throw new IllegalArgumentException("Supported documents: PDF, PNG, JPEG, JSON or TXT.");
     }
 
     private String displayName(Uri uri) {
@@ -896,7 +943,8 @@ public final class MainActivity extends Activity {
     }
 
     private void shareCurrentDraft() {
-        DraftStore.Draft draft = activeDraftId.isEmpty() ? saveDraftFromForm() : drafts.get(activeDraftId);
+        // Export the current form, not a stale database snapshot of a previously loaded draft.
+        DraftStore.Draft draft = saveDraftFromForm();
         if (draft == null) return;
         try {
             JSONObject value = new JSONObject();
