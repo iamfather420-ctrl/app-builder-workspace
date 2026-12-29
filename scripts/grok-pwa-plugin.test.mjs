@@ -543,5 +543,7 @@ test("iOS install pathway provides Safari guidance and Home Screen steps", () =>
   assert.match(html, /Add to Home Screen/);
   assert.match(html, /apple-mobile-web-app-title/);
   assert.match(html, /apple-touch-icon/);
-  assert.match(html, /device-\" \+ type/); // Device-specific phone/tablet layout remains enabled.
+  assert.match(html, /var isiPhone =/);
+  assert.match(html, /var isiPad =/);
+  assert.match(html, /var isIOS = isiPhone \|\| isiPad/);
 });
