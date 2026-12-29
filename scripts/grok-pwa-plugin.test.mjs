@@ -535,3 +535,13 @@ test("vite plugin bakes og identity as a virtual module", () => {
   assert.match(plugin, /virtual:grok-og-identity/);
   assert.match(plugin, /snapshotOgIdentity/);
 });
+
+
+test("iOS install pathway provides Safari guidance and Home Screen steps", () => {
+  const html = renderInstallPage("solvex.example", "/?install=1&platform=ios");
+  assert.match(html, /open this link in Safari on your iPhone or iPad/i);
+  assert.match(html, /Add to Home Screen/);
+  assert.match(html, /apple-mobile-web-app-title/);
+  assert.match(html, /apple-touch-icon/);
+  assert.match(html, /device-\" \+ type/); // Device-specific phone/tablet layout remains enabled.
+});
