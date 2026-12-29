@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches: [feature/dual-mode-problem-intake]
+  workflow_dispatch:
 
 permissions:
   contents: read
