@@ -35,7 +35,7 @@ function SpaceHome() {
         ))}
       </div>
 
-      <div className="mt-8">
+      <div className="mt-8 grid gap-3 md:grid-cols-2">
         <Link
           to="/terminal"
           className="flex items-center justify-between gap-4 rounded-xl bg-surface p-5 hairline hairline-hover"
@@ -49,6 +49,23 @@ function SpaceHome() {
             </h2>
             <p className="mt-1 max-w-xl text-sm text-muted">
               Compile a candidate from a real problem, run the local preview, and keep release withheld until the checks pass.
+            </p>
+          </div>
+          <ArrowRight className="size-4 shrink-0" />
+        </Link>
+        <Link
+          to="/operators"
+          className="flex items-center justify-between gap-4 rounded-xl bg-surface p-5 hairline hairline-hover"
+        >
+          <div>
+            <p className="font-mono text-2xs uppercase tracking-kicker text-muted">
+              Shared Full-Build catalog
+            </p>
+            <h2 className="mt-1 font-display text-xl font-semibold tracking-tight">
+              Universal operators
+            </h2>
+            <p className="mt-1 max-w-xl text-sm text-muted">
+              Inspect platform routes, worker configuration, blockers, and evidence limits from the shared backend.
             </p>
           </div>
           <ArrowRight className="size-4 shrink-0" />
