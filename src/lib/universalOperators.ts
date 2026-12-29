@@ -49,7 +49,13 @@ export async function fetchOperatorCatalog(
   baseUrl: string,
   init?: RequestInit,
 ): Promise<{ ok: boolean; status: number; catalog: UniversalOperatorCatalog | null; state: string }> {
-  const url = new URL(OPERATORS_CATALOG_PATH, baseUrl).toString();
+  const origin =
+    baseUrl.trim() ||
+    (typeof window !== "undefined" ? window.location.origin : "");
+  if (!origin) {
+    return { ok: false, status: 0, catalog: null, state: "BACKEND_URL_NOT_CONFIGURED" };
+  }
+  const url = new URL(OPERATORS_CATALOG_PATH, origin).toString();
   const response = await fetch(url, {
     credentials: "include",
     cache: "no-store",
