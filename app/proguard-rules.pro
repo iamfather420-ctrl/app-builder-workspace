@@ -38,3 +38,8 @@
 # Do not strip line numbers needed to diagnose fail-closed runtime errors.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# Preserve the local Daisy WebView bridge used by the native APK.
+-keep class com.uarefake.solvex.DaisyVoiceWebView { *; }
+-keep class com.uarefake.solvex.DaisyVoiceWebView$Bridge { *; }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
