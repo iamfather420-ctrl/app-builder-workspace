@@ -20,6 +20,8 @@ workflows check out with an inline `git fetch` using `GITHUB_TOKEN` and
 
 `setup-gradle` keeps the upstream relative entrypoint `../dist/setup-gradle/...`,
 so the compiled files live at `.github/actions/dist/setup-gradle/`.
+`.github/actions/package.json` marks these vendored trees as CommonJS so Node
+does not inherit this repository's root `"type": "module"`.
 
 These copies are unmodified upstream trees (or, for `setup-gradle`, the
 upstream action metadata plus its compiled `dist`). Do not edit them in place;
