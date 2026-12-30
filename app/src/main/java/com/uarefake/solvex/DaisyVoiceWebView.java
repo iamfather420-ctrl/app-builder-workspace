@@ -15,7 +15,6 @@ import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.Locale;
 
 /** Hidden, origin-bound WebView that runs the first-party Daisy F4 ONNX client locally. */
 public final class DaisyVoiceWebView {
@@ -26,29 +25,7 @@ public final class DaisyVoiceWebView {
     }
 
     private static final String API_ORIGIN = "https://solvex-kinetic-120-clone.onrender.com";
-    private static final String BOOTSTRAP = String.join("\n",
-            "const API_BASE = document.querySelector('meta[name=\"solvex-api-base\"]').content.replace(/\\/$/, '');",
-            "const reportError = (error) => window.SolvexDaisyBridge.onError(String(error && error.message ? error.message : error).slice(0, 400));",
-            "const toBase64 = (bytes) => { let binary = ''; for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(binary); };",
-            "(async () => {",
-            "  try {",
-            "    const module = await import(`${API_BASE}/api/daisy/voice/client.mjs`);",
-            "    const client = await module.loadDaisyCanonicalVoiceClient({ apiBase: API_BASE });",
-            "    window.solvexDaisySpeak = async (text) => {",
-            "      try {",
-            "        const result = await client.speak(String(text || ''));",
-            "        if (!result.ok || result.provider !== 'supertonic-3' || result.voiceId !== 'F4' || result.fallbackVoice != null || !(result.wavBytes instanceof ArrayBuffer)) throw new Error('Canonical Daisy F4 synthesis was not verified.');",
-            "        const bytes = new Uint8Array(result.wavBytes);",
-            "        const tag = (offset, value) => String.fromCharCode(...bytes.subarray(offset, offset + value.length)) === value;",
-            "        if (bytes.length < 44 || !tag(0, 'RIFF') || !tag(8, 'WAVE')) throw new Error('Canonical Daisy returned invalid WAV audio.');",
-            "        const metadata = JSON.stringify({ ok: result.ok, profileId: result.profileId, provider: result.provider, voiceId: result.voiceId, sampleRateHz: result.sampleRateHz, fallbackVoice: result.fallbackVoice });",
-            "        window.SolvexDaisyBridge.onAudioReady(toBase64(bytes), metadata);",
-            "      } catch (error) { reportError(error); }",
-            "    };",
-            "    window.SolvexDaisyBridge.onReady(JSON.stringify({ provider: 'supertonic-3', voiceId: 'F4' }));",
-            "  } catch (error) { reportError(error); }",
-            "})();"
-    );
+    private static final String BOOTSTRAP = "const API_BASE = document.querySelector('meta[name=\"solvex-api-base\"]').content.replace(/\\/$/, '');\nconst reportError = (error) => window.SolvexDaisyBridge.onError(String(error && error.message ? error.message : error).slice(0, 400));\nconst toBase64 = (bytes) => { let binary = ''; for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(binary); };\n(async () => {\n  try {\n    const module = await import(`${API_BASE}/api/daisy/voice/client.mjs`);\n    const client = await module.loadDaisyCanonicalVoiceClient({ apiBase: API_BASE });\n    window.solvexDaisySpeak = async (text) => {\n      try {\n        const result = await client.speak(String(text || ''));\n        if (!result.ok || result.provider !== 'supertonic-3' || result.voiceId !== 'F4' || result.fallbackVoice != null || !(result.wavBytes instanceof ArrayBuffer)) throw new Error('Canonical Daisy F4 synthesis was not verified.');\n        const bytes = new Uint8Array(result.wavBytes);\n        const tag = (offset, value) => String.fromCharCode(...bytes.subarray(offset, offset + value.length)) === value;\n        if (bytes.length < 44 || !tag(0, 'RIFF') || !tag(8, 'WAVE')) throw new Error('Canonical Daisy returned invalid WAV audio.');\n        const metadata = JSON.stringify({ ok: result.ok, profileId: result.profileId, provider: result.provider, voiceId: result.voiceId, sampleRateHz: result.sampleRateHz, fallbackVoice: result.fallbackVoice });\n        window.SolvexDaisyBridge.onAudioReady(toBase64(bytes), metadata);\n      } catch (error) { reportError(error); }\n    };\n    window.SolvexDaisyBridge.onReady(JSON.stringify({ provider: 'supertonic-3', voiceId: 'F4' }));\n  } catch (error) { reportError(error); }\n})();";
 
     private final WebView webView;
     private final Listener listener;
