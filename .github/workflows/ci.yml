@@ -130,17 +130,7 @@ jobs:
             adb shell settings put global window_animation_scale 0
             adb shell settings put global transition_animation_scale 0
             adb shell settings put global animator_duration_scale 0
-            for i in $(seq 1 20); do
-              focus="$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)"
-              echo "$focus"
-              if echo "$focus" | grep -q 'Application Not Responding'; then
-                adb shell input keyevent KEYCODE_BACK || true
-              fi
-              if echo "$focus" | grep -q 'mCurrentFocus=Window' && ! echo "$focus" | grep -q 'Application Not Responding'; then
-                break
-              fi
-              sleep 3
-            done
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Inspect APK package and signature
