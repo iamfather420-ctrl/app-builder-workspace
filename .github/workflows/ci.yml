@@ -105,7 +105,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          script: gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
+          script: |
+            adb shell input keyevent 82
+            adb shell wm dismiss-keyguard
+            gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Inspect APK package and signature
         run: |
