@@ -90,6 +90,36 @@ export const tenantSessionMiddleware = createMiddleware({ type: "function" })
     });
   });
 
+export const optionalTenantSessionMiddleware = createMiddleware({ type: "function" })
+  .client(async ({ next }) => {
+    return next({
+      sendContext: {
+        solvexTenantSessionToken: getTenantSessionTokenForMiddleware() ?? undefined,
+      },
+    });
+  })
+  .server(async ({ next, context }) => {
+    const token = typeof context.solvexTenantSessionToken === "string"
+      ? context.solvexTenantSessionToken
+      : undefined;
+    if (!token) {
+      return next({
+        context: {
+          solvexTenantSessionToken: undefined as string | undefined,
+          solvexTenantPrincipal: undefined as import("./tenant-auth.server").VerifiedTenantPrincipal | undefined,
+        },
+      });
+    }
+    const { verifySolvexTenantSession } = await import("./tenant-auth.server");
+    const principal = await verifySolvexTenantSession(token);
+    return next({
+      context: {
+        solvexTenantSessionToken: token as string | undefined,
+        solvexTenantPrincipal: principal as import("./tenant-auth.server").VerifiedTenantPrincipal | undefined,
+      },
+    });
+  });
+
 export const getTenantSessionStatus = createServerFn({ method: "GET" })
   .middleware([tenantSessionMiddleware])
   .handler(async ({ context }) => context.solvexTenantPrincipal);

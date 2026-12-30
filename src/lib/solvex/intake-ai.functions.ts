@@ -20,7 +20,8 @@ function validateAIInput(input: unknown): IntakeAIInput {
     if (typeof data[key] !== "string" || !data[key].trim()) {
       throw new Error(`Missing intake field: ${key}`);
     }
-    if ((data[key] as string).length > 1800) throw new Error(`Intake field too long: ${key}`);
+    const limit = key === "desiredOutcome" ? 4000 : 1800;
+    if ((data[key] as string).length > limit) throw new Error(`Intake field too long: ${key}`);
   }
   return data as IntakeAIInput;
 }

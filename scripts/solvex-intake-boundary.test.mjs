@@ -16,7 +16,25 @@ test("both modes converge on the existing tenant-protected enterprise intake and
   assert.match(intake, /tenantSessionMiddleware/);
   assert.match(intake, /\/api\/enterprise\/problems/);
   assert.match(intake, /customer-trial/);
+  assert.match(intake, /expected_outcome/);
+  assert.match(intake, /supporting_documents/);
   assert.doesNotMatch(intake, /proveCandidate|from ["']\.\/provision["']/);
+});
+
+test("execution and ledger surfaces do not mint local receipts or hardcoded VERIFIED rows", async () => {
+  const execution = await read("../src/routes/space/execution.tsx");
+  const ledger = await read("../src/routes/space/ledger.tsx");
+  const space = await read("../src/routes/space/index.tsx");
+  const cleanWeb = await read("../src/routes/clean-web.tsx");
+  assert.match(execution, /getFullBuildExecutionStatus/);
+  assert.doesNotMatch(execution, /proposeRun|advanceRun|UAF-RUN/);
+  assert.doesNotMatch(execution, /status:\s*"EXECUTED"|state=\{?["']EXECUTED["']/);
+  assert.doesNotMatch(ledger, /run_dfrl_88/);
+  assert.match(ledger, /No hardcoded VERIFIED row is shown/);
+  assert.match(space, /46-gate catalog/);
+  assert.doesNotMatch(space, /15-gate pipeline/);
+  assert.match(cleanWeb, /Clean Web is unavailable/);
+  assert.doesNotMatch(cleanWeb, /fetch\(['"]\/api\/ledger/);
 });
 
 test("AI_ON uses first-party Daisy rather than an external model provider", async () => {

@@ -1,24 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { StateChip } from "@/components/ui/badge";
-import { enterpriseTests } from "@/lib/solvex/enterprise-data";
-import { paypalForensics } from "@/lib/solvex/paypal-forensics";
 import { SOLUTION_PIPELINE_STAGES } from "@/lib/solvex/pipeline";
 import {
-  getLedgerSnapshot,
-  type LedgerSnapshot,
-} from "@/lib/solvex/queries";
-import { manifest } from "@/lib/manifest";
+  getFullBuildLedgerStatus,
+  type FullBuildLedgerStatus,
+} from "@/lib/solvex/full-build-status.functions";
+import { SOLVEX_SYSTEM_GATES } from "@/lib/solvex/verification-gates";
 
 export const Route = createFileRoute("/space/ledger")({ component: LedgerPage });
 
 function LedgerPage() {
-  const [snap, setSnap] = useState<LedgerSnapshot | null>(null);
+  const [snap, setSnap] = useState<FullBuildLedgerStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
-    getLedgerSnapshot()
+    getFullBuildLedgerStatus()
       .then((row) => {
         if (live) setSnap(row);
       })
@@ -36,16 +34,17 @@ function LedgerPage() {
         Sovereign ledger
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-muted">
-        27-table Solvex schema seeded from the Full-Build corpus. Preview uses
-        an embedded Postgres. Deployed, the same migrations land on Neon.
+        Counts below are Full-Build catalog sizes or live backend reads.
+        Verification runs appear only when Full-Build returns them. This page
+        does not invent a VERIFIED receipt.
       </p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { k: "Paradoxes", v: snap?.paradoxes ?? "—" },
-          { k: "Nodes", v: snap?.nodes ?? "—" },
-          { k: "Published offers", v: snap?.offersPublished ?? "—" },
-          { k: "Enterprise tests", v: snap ? `${snap.testsPassed}/${snap.testsTotal}` : "—" },
+          { k: "Paradox catalog", v: snap?.paradoxCatalogCount ?? "—" },
+          { k: "DN nodes", v: snap?.nodeCatalogCount ?? "—" },
+          { k: "Published offers", v: snap?.publishedOffers ?? "—" },
+          { k: "System gates", v: snap?.systemGateCount ?? 46 },
         ].map((c) => (
           <div key={c.k} className="rounded-xl bg-surface p-4 hairline">
             <p className="font-mono text-2xs uppercase tracking-kicker text-muted">
@@ -58,60 +57,49 @@ function LedgerPage() {
         ))}
       </div>
       {error ? <p className="mt-3 text-sm text-stamp">{error}</p> : null}
+      <p className="mt-3 text-sm text-muted">
+        {snap?.message ?? "Reading Full-Build ledger state…"}
+      </p>
+      <p className="mt-1 font-mono text-2xs text-subtle">
+        {snap?.healthDetail ?? "Health unread."}
+        {snap?.catalogState ? ` · catalog ${snap.catalogState}` : ""}
+      </p>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section>
           <h2 className="font-display text-xl font-semibold tracking-tight">
-            Adapters
+            Tenant problems
           </h2>
-          <ul className="mt-3 space-y-2">
-            {(snap?.adapters.length
-              ? snap.adapters
-              : [
-                  { adapter_name: "DN-35 PayPal Hosted Buttons", provider: "PAYPAL", environment: "live", status: manifest.gateways.paypal },
-                  { adapter_name: "DN-34 Neon Postgres", provider: "NEON", environment: "preview", status: manifest.gateways.neon },
-                  { adapter_name: "DN-36 Stripe", provider: "STRIPE", environment: "none", status: manifest.gateways.stripe },
-                ]
-            ).map((a) => (
-              <li key={a.provider} className="flex items-center justify-between rounded-lg bg-surface px-3 py-2 hairline">
-                <div>
-                  <p className="text-sm">{a.adapter_name}</p>
-                  <p className="font-mono text-2xs text-muted">
-                    {a.provider} · {a.environment}
-                  </p>
-                </div>
-                <StateChip state={a.status} />
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 font-mono text-2xs text-muted">
-            PayPal forensic: live auth {paypalForensics.authentication.live_auth} ·
-            sandbox {paypalForensics.authentication.sandbox_auth}
-          </p>
+          {!snap ? (
+            <p className="mt-3 text-sm text-muted">Loading backend state…</p>
+          ) : snap.problems.length === 0 ? (
+            <p className="mt-3 rounded-lg bg-surface p-4 text-sm text-muted hairline">
+              {snap.connected
+                ? "Full-Build returned no tenant problems."
+                : "Not connected. No tenant problem records are shown."}
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {snap.problems.map((problem) => (
+                <li key={problem.id} className="flex items-center justify-between rounded-lg bg-surface px-3 py-2 hairline">
+                  <div>
+                    <p className="text-sm">{problem.title}</p>
+                    <p className="font-mono text-2xs text-muted">{problem.id}</p>
+                  </div>
+                  <StateChip state={problem.status} />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         <section>
           <h2 className="font-display text-xl font-semibold tracking-tight">
             Verification runs
           </h2>
-          <ul className="mt-3 space-y-2">
-            {(snap?.runs.length
-              ? snap.runs
-              : [
-                  { id: "run_dfrl_88", scope: "DFRL-88", status: "VERIFIED", gates_passed: 88, gates_total: 88 },
-                  { id: "run_gates_15", scope: "AUTHORITATIVE-15-GATE", status: String(manifest.gates.verdict), gates_passed: manifest.gates.passed, gates_total: manifest.gates.total },
-                ]
-            ).map((r) => (
-              <li key={r.id} className="flex items-center justify-between rounded-lg bg-surface px-3 py-2 hairline">
-                <div>
-                  <p className="text-sm">{r.scope}</p>
-                  <p className="font-mono text-2xs text-muted">{r.id}</p>
-                </div>
-                <p className="font-mono text-xs tabular-nums">
-                  {r.gates_passed}/{r.gates_total}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <p className="mt-3 rounded-lg bg-surface p-4 text-sm text-muted hairline">
+            Full-Build did not return a verification-run ledger for this
+            session. No hardcoded VERIFIED row is shown.
+          </p>
         </section>
       </div>
 
@@ -131,32 +119,28 @@ function LedgerPage() {
 
       <section className="mt-8">
         <h2 className="font-display text-xl font-semibold tracking-tight">
-          Enterprise tests
+          Full-Build 46-gate catalog
         </h2>
-        <div className="mt-3 overflow-x-auto rounded-xl bg-surface hairline">
-          <table className="w-full min-w-xl text-left text-sm">
-            <thead className="font-mono text-2xs uppercase tracking-kicker text-muted">
-              <tr className="border-b border-line">
-                <th className="px-4 py-3 font-medium">#</th>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Category</th>
-                <th className="px-4 py-3 font-medium">Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {enterpriseTests.map((t) => (
-                <tr key={t.test_number} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3 font-mono text-xs">{t.test_number}</td>
-                  <td className="px-4 py-3">{t.name}</td>
-                  <td className="px-4 py-3 text-muted">{t.category}</td>
-                  <td className="px-4 py-3">
-                    <StateChip state={t.passed ? "VERIFIED" : "FAIL"} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <p className="mt-1 text-sm text-muted">
+          Gate ids and names are the Full-Build definitions. Definitions are
+          not execution evidence. Pass/fail results are not reported by a
+          public Full-Build gate endpoint, so every gate is shown as not
+          reported.
+        </p>
+        <ul className="mt-3 max-h-96 space-y-1 overflow-auto">
+          {SOLVEX_SYSTEM_GATES.map((gate) => (
+            <li
+              key={gate.id}
+              className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 hairline"
+            >
+              <div>
+                <p className="text-sm">{gate.name}</p>
+                <p className="font-mono text-2xs text-muted">{gate.id}</p>
+              </div>
+              <StateChip state="NOT_REPORTED" />
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

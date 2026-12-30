@@ -1,6 +1,6 @@
 import { dfrlMeta } from "@/lib/solvex/dfrl-meta";
 import { enterpriseMeta } from "@/lib/solvex/enterprise-data";
-import { gatesMeta } from "@/lib/solvex/gates-data";
+import { SYSTEM_GATE_COUNT } from "@/lib/solvex/verification-gates";
 
 export const manifest = {
   version: "1.0.0-PROD",
@@ -33,9 +33,9 @@ export const manifest = {
   },
   persistence: { tables: 27, tenantIsolation: true, rollback: true },
   gates: {
-    total: gatesMeta.gates_total,
-    passed: gatesMeta.gates_passed,
-    verdict: gatesMeta.production_gate_verdict,
+    total: SYSTEM_GATE_COUNT,
+    passed: null,
+    verdict: "NOT_REPORTED",
   },
   gateways: {
     neon: "EXTERNAL_PROVIDER_REQUIRED",
