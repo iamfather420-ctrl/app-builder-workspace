@@ -59,7 +59,7 @@ test("repository workflows never interpolate untrusted GitHub values into shell"
 
 test("marketplace client validation is read-only and keeps vendored local actions", async () => {
   const text = await readFile(new URL("marketplace-client-validation.yml", WORKFLOW_DIR), "utf8");
-  assert.match(text, /^permissions:\n  contents: read$/m);
+  assert.match(text, /^permissions:\n {2}contents: read$/m);
   assert.doesNotMatch(text, /contents:\s*write/);
   assert.doesNotMatch(text, /git push/);
   assert.match(text, /uses: \.\/\.github\/actions\/setup-node/);
