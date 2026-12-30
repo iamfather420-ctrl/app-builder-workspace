@@ -252,7 +252,7 @@ public final class MainActivity extends Activity {
                                 metadata.optString("message", "")
                         );
                         if (failure != null) throw new IllegalStateException(failure);
-                        if (!"daisy-haminja-canonical-v1".equals(metadata.optString("profileId", "")) || metadata.optInt("sampleRateHz", 0) <= 0) {
+                        if (!DaisyVoicePolicy.PROFILE_ID.equals(metadata.optString("profileId", "")) || metadata.optInt("sampleRateHz", 0) <= 0) {
                             throw new IllegalStateException("Daisy F4 audio metadata did not match the canonical profile.");
                         }
                         File wav = DaisyVoiceClient.writeWav(getCacheDir(), audioBase64);
