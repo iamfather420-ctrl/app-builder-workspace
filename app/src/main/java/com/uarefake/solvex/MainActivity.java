@@ -593,14 +593,15 @@ public final class MainActivity extends Activity {
                 draft.problemId = problemId;
             }
             draft.problemId = problemId;
+            final String persistedProblemId = problemId;
             if (draft.jobId.isEmpty()) {
-                JSONObject trial = requestJson("/api/enterprise/problems/" + problemId + "/customer-trial",
+                JSONObject trial = requestJson("/api/enterprise/problems/" + persistedProblemId + "/customer-trial",
                         "POST", sessionToken, new JSONObject());
                 String jobId = trial.optString("job_id", "");
                 String state = trial.optString("state", "CUSTOMER_TRIAL_RESPONSE");
                 if (!jobId.isEmpty()) {
-                    drafts.updateState(draft.id, "TRIAL_RUNNING", problemId, jobId);
-                    runOnUiThread(() -> jobView.setText("Problem: " + problemId + "\nJob: " + jobId + "\nState: " + state));
+                    drafts.updateState(draft.id, "TRIAL_RUNNING", persistedProblemId, jobId);
+                    runOnUiThread(() -> jobView.setText("Problem: " + persistedProblemId + "\nJob: " + jobId + "\nState: " + state));
                     setStatus("SOLVEX accepted the bounded customer trial. Refresh for persisted job status.");
                 } else {
                     drafts.updateState(draft.id, "TRIAL_BLOCKED", problemId, "");
