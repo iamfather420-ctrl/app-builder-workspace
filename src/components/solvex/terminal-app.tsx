@@ -324,7 +324,7 @@ export function TerminalApp() {
       pushMany([
         { kind: "out", text: "prove                         compile, run, and verify the route witness" },
         { kind: "out", text: "solve <problem>               local demo compiler emits preview code and runs it in browser worker" },
-        { kind: "out", text: "solve --grok <problem>        remote compiler, only if it is available" },
+        { kind: "out", text: "solve --grok <problem>        unavailable; external language-model compilers are not allowed" },
         { kind: "out", text: "js <expression>               execute an expression in the isolate" },
         { kind: "out", text: "jit                           enter a module; finish with a lone ." },
         { kind: "out", text: "run / call <json>             re-run or test the sealed module with your arguments" },
@@ -370,7 +370,7 @@ export function TerminalApp() {
         return;
       }
       if (remote) {
-        push({ kind: "sys", text: "engine  asking the remote compiler" });
+        push({ kind: "sys", text: "engine  remote compile is closed; no external language model is called" });
         const compiled = await compileRemote({ data: { problem } });
         if (!compiled.ok) {
           push({ kind: "fault", text: compiled.error });

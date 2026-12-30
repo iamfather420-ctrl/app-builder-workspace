@@ -32,6 +32,7 @@ public final class WorkspaceActivity extends Activity {
     private TextView titleView;
     private TextView statusView;
     private String lastRequestedUrl;
+    private boolean daisyUnavailable;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -119,10 +120,15 @@ public final class WorkspaceActivity extends Activity {
             }
 
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (daisyUnavailable) return;
                 statusView.setText("Loading secure SOLVEX workspace…");
             }
 
             @Override public void onPageFinished(WebView view, String url) {
+                if (daisyUnavailable) {
+                    statusView.setText(DaisyAvailabilityPolicy.statusText());
+                    return;
+                }
                 statusView.setText("Secure workspace · " + Uri.parse(url).getHost());
             }
 
@@ -159,7 +165,13 @@ public final class WorkspaceActivity extends Activity {
 
     private void addNavigation(LinearLayout parent, String title, String path) {
         Button item = button(title);
-        item.setOnClickListener(v -> load(path.startsWith("https://") ? path : SPACE + path));
+        item.setOnClickListener(v -> {
+            if ("Daisy".equals(title) || "/space/daisy".equals(path)) {
+                showDaisyUnavailable();
+                return;
+            }
+            load(path.startsWith("https://") ? path : SPACE + path);
+        });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
         params.setMargins(0, dp(5), dp(6), dp(5));
@@ -171,9 +183,21 @@ public final class WorkspaceActivity extends Activity {
             statusView.setText("Navigation blocked: an HTTPS destination is required.");
             return;
         }
+        daisyUnavailable = false;
         titleView.setText("SOLVEX Workspace");
         lastRequestedUrl = url;
         webView.loadUrl(url);
+    }
+
+    private void showDaisyUnavailable() {
+        daisyUnavailable = true;
+        lastRequestedUrl = DaisyAvailabilityPolicy.SESSION_PATH;
+        titleView.setText("Daisy");
+        statusView.setText(DaisyAvailabilityPolicy.statusText());
+        if (webView != null) {
+            webView.stopLoading();
+            webView.loadUrl("about:blank");
+        }
     }
 
     String lastRequestedUrlForTest() {

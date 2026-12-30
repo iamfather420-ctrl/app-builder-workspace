@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.media.MediaPlayer;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -68,7 +69,9 @@ public final class MainActivity extends Activity {
     private TextView authView;
     private TextView attachmentView;
     private TextView jobView;
+    private TextView daisyView;
     private TextView marketplaceView;
+    private MediaPlayer daisyPlayer;
     private LinearLayout draftList;
     private EditText titleField;
     private EditText industryField;
@@ -123,6 +126,7 @@ public final class MainActivity extends Activity {
         root.addView(signOut, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 6, 0, 10));
 
         statusView = label("Checking network…", 13, MUTED);
+        statusView.setContentDescription("solvex-status");
         statusView.setPadding(dp(12), dp(10), dp(12), dp(10));
         statusView.setBackgroundColor(PANEL);
         root.addView(statusView, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 0, 0, 16));
@@ -187,9 +191,13 @@ public final class MainActivity extends Activity {
         Button terminal = button("Open full SOLVEX workspace");
         terminal.setOnClickListener(v -> openSurface("https://uarefake.space/terminal"));
         root.addView(terminal);
-        Button daisy = button("Open Daisy cognition");
-        daisy.setOnClickListener(v -> openSurface("https://uarefake.space/space/daisy"));
-        root.addView(daisy, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
+        daisyView = label(DaisyAvailabilityPolicy.statusText(), 12, MUTED);
+        daisyView.setPadding(dp(12), dp(10), dp(12), dp(10));
+        daisyView.setBackgroundColor(PANEL);
+        root.addView(daisyView, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
+        Button daisyVoice = button("Play Daisy canonical voice");
+        daisyVoice.setOnClickListener(v -> playCanonicalDaisyVoice());
+        root.addView(daisyVoice, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
         Button business = button("Open business marketplace");
         business.setOnClickListener(v -> openSurface("https://uarefake.com/store"));
         root.addView(business, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
@@ -961,9 +969,15 @@ public final class MainActivity extends Activity {
                 JSONObject response = requestJson("/api/enterprise/problems/" + draft.problemId +
                         "/solution-jobs/" + draft.jobId, "GET", sessionToken, null);
                 JSONObject job = response.optJSONObject("job");
-                String state = job == null ? response.optString("state") : job.optString("status", "STATUS_UNAVAILABLE");
-                runOnUiThread(() -> jobView.setText("Problem: " + draft.problemId + "\nJob: " + draft.jobId +
-                        "\nPersisted job status: " + state + "\nPublication: not authorized · Delivery: not authorized"));
+                JSONObject source = job != null ? job : response;
+                String rendered = JobProgressPolicy.render(
+                        draft.problemId,
+                        draft.jobId,
+                        firstNonEmpty(source.optString("status", ""), source.optString("state", ""), response.optString("state", "")),
+                        firstNonEmpty(source.optString("current_stage", ""), source.optString("stage", ""), stringify(source, "currentStage")),
+                        firstNonEmpty(stringify(source, "completed_stages"), stringify(source, "completedStages"))
+                );
+                runOnUiThread(() -> jobView.setText(rendered));
                 setStatus("Tenant-scoped job readback confirmed.");
             } catch (Exception error) {
                 setStatus("Job readback not confirmed: " + safeMessage(error));
@@ -1033,6 +1047,19 @@ public final class MainActivity extends Activity {
         startActivity(Intent.createChooser(send, "Share with Bluetooth or another app"));
     }
 
+    private static String stringify(JSONObject source, String key) {
+        if (source == null || !source.has(key) || source.isNull(key)) return "";
+        Object value = source.opt(key);
+        return value == null ? "" : String.valueOf(value);
+    }
+
+    private static String firstNonEmpty(String... values) {
+        for (String value : values) {
+            if (value != null && !value.trim().isEmpty() && !"null".equals(value)) return value;
+        }
+        return "";
+    }
+
     private String safeMessage(Exception error) {
         String message = error.getMessage();
         if (message == null || message.trim().isEmpty()) return error.getClass().getSimpleName();
@@ -1062,8 +1089,61 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void playCanonicalDaisyVoice() {
+        if (!isNetworkAvailable()) {
+            setStatus("Daisy voice failed: network unavailable. Android TTS is not used.");
+            return;
+        }
+        setStatus("Requesting canonical Daisy voice from the SOLVEX backend…");
+        io.execute(() -> {
+            try {
+                JSONObject profile = DaisyVoiceClient.getProfile(API, sessionToken);
+                String profileError = DaisyVoicePolicy.validateProfile(
+                        profile.optBoolean("ok", profile.has("voiceId")),
+                        profile.optString("provider", ""),
+                        profile.optString("voiceId", ""),
+                        profile.optString("message", profile.optString("code", ""))
+                );
+                if (profileError != null) throw new IllegalStateException(profileError);
+                JSONObject spoken = DaisyVoiceClient.speak(API, sessionToken, DaisyAvailabilityPolicy.UNAVAILABLE);
+                String speakError = DaisyVoicePolicy.validateSpeak(
+                        spoken.optBoolean("ok", false),
+                        spoken.optString("provider", ""),
+                        spoken.optString("voiceId", ""),
+                        spoken.isNull("fallbackVoice") ? null : spoken.optString("fallbackVoice", ""),
+                        spoken.isNull("audioBase64") ? null : spoken.optString("audioBase64", ""),
+                        spoken.optString("code", ""),
+                        spoken.optString("message", spoken.optString("status", ""))
+                );
+                if (speakError != null) throw new IllegalStateException(speakError);
+                File wav = DaisyVoiceClient.writeWav(getCacheDir(), spoken.getString("audioBase64"));
+                runOnUiThread(() -> {
+                    try {
+                        releaseDaisyPlayer();
+                        daisyPlayer = DaisyVoiceClient.play(wav);
+                        setStatus("Playing canonical Daisy voice · Supertonic 3 F4.");
+                    } catch (Exception error) {
+                        setStatus("Daisy voice playback failed: " + safeMessage(error) + ". Android TTS is not used.");
+                    }
+                });
+            } catch (Exception error) {
+                setStatus("Daisy voice failed: " + safeMessage(error) + ". Android TTS is not used.");
+            }
+        });
+    }
+
+    private void releaseDaisyPlayer() {
+        if (daisyPlayer == null) return;
+        try {
+            daisyPlayer.stop();
+        } catch (Exception ignored) { }
+        daisyPlayer.release();
+        daisyPlayer = null;
+    }
+
     @Override protected void onDestroy() {
         io.shutdownNow();
+        releaseDaisyPlayer();
         if (drafts != null) drafts.close();
         super.onDestroy();
     }
