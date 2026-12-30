@@ -2,8 +2,6 @@ package com.uarefake.solvex;
 
 /** Canonical Daisy voice uses only the Full-Build Supertonic 3 F4 endpoints. */
 public final class DaisyVoicePolicy {
-    public static final String PROFILE_PATH = "/api/daisy/voice/profile";
-    public static final String SPEAK_PATH = "/api/daisy/voice/speak";
     public static final String PROVIDER = "supertonic-3";
     public static final String VOICE_ID = "F4";
     public static final String PROFILE_ID = "daisy-haminja-canonical-v1";
@@ -11,9 +9,6 @@ public final class DaisyVoicePolicy {
 
     private DaisyVoicePolicy() { }
 
-    public static boolean isAllowedPath(String path) {
-        return PROFILE_PATH.equals(path) || SPEAK_PATH.equals(path);
-    }
 
     public static String validateProfile(boolean ok, String provider, String voiceId, String message) {
         if (!ok && (voiceId == null || voiceId.isEmpty())) {
