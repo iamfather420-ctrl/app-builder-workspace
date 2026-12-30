@@ -32,7 +32,6 @@ public final class WorkspaceActivity extends Activity {
     private TextView titleView;
     private TextView statusView;
     private String lastRequestedUrl;
-    private boolean daisyUnavailable;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,17 +63,15 @@ public final class WorkspaceActivity extends Activity {
         navigation.setContentDescription("SOLVEX module navigation");
         LinearLayout navItems = new LinearLayout(this);
         navItems.setOrientation(LinearLayout.HORIZONTAL);
-        addNavigation(navItems, "Home", "/terminal");
-        addNavigation(navItems, "Intake", "/intake");
-        addNavigation(navItems, "Daisy", "/space/daisy");
-        addNavigation(navItems, "Paradox Engine", "/space/nodes");
-        addNavigation(navItems, "Execution", "/space/execution");
-        addNavigation(navItems, "Proofs", "/space/proofs");
-        addNavigation(navItems, "Ledger", "/space/ledger");
-        addNavigation(navItems, "Marketplace", "/store");
-        addNavigation(navItems, "Cart", "/cart");
-        addNavigation(navItems, "Registry", "/registry");
-        addNavigation(navItems, "Clean Web", "/clean-web");
+        addNavigation(navItems, "Home", "/");
+        addNavigation(navItems, "Intake", "/#solvex-intake");
+        addNavigation(navItems, "Daisy", "/#daisy-assistant");
+        addNavigation(navItems, "Operators", "/?tab=operators");
+        addNavigation(navItems, "Execution", "/?tab=operations");
+        addNavigation(navItems, "Run/Test", "/?tab=terminal");
+        addNavigation(navItems, "Proofs", "/?tab=evidence");
+        addNavigation(navItems, "Verification", "/verification");
+        addNavigation(navItems, "Marketplace", "https://uarefake.com/#marketplace");
         addNavigation(navItems, "Business", "https://uarefake.com");
         navigation.addView(navItems);
         root.addView(navigation);
@@ -120,15 +117,10 @@ public final class WorkspaceActivity extends Activity {
             }
 
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
-                if (daisyUnavailable) return;
                 statusView.setText("Loading secure SOLVEX workspace…");
             }
 
             @Override public void onPageFinished(WebView view, String url) {
-                if (daisyUnavailable) {
-                    statusView.setText(DaisyAvailabilityPolicy.statusText());
-                    return;
-                }
                 statusView.setText("Secure workspace · " + Uri.parse(url).getHost());
             }
 
@@ -159,17 +151,13 @@ public final class WorkspaceActivity extends Activity {
         if (state != null && webView.restoreState(state) != null) {
             // Preserve the active tab and navigation history on rotation.
         } else {
-            load(initial == null ? SPACE + "/terminal" : initial);
+            load(initial == null ? SPACE + "/" : initial);
         }
     }
 
     private void addNavigation(LinearLayout parent, String title, String path) {
         Button item = button(title);
         item.setOnClickListener(v -> {
-            if ("Daisy".equals(title) || "/space/daisy".equals(path)) {
-                showDaisyUnavailable();
-                return;
-            }
             load(path.startsWith("https://") ? path : SPACE + path);
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -183,21 +171,9 @@ public final class WorkspaceActivity extends Activity {
             statusView.setText("Navigation blocked: an HTTPS destination is required.");
             return;
         }
-        daisyUnavailable = false;
         titleView.setText("SOLVEX Workspace");
         lastRequestedUrl = url;
         webView.loadUrl(url);
-    }
-
-    private void showDaisyUnavailable() {
-        daisyUnavailable = true;
-        lastRequestedUrl = DaisyAvailabilityPolicy.SESSION_PATH;
-        titleView.setText("Daisy");
-        statusView.setText(DaisyAvailabilityPolicy.statusText());
-        if (webView != null) {
-            webView.stopLoading();
-            webView.loadUrl("about:blank");
-        }
     }
 
     String lastRequestedUrlForTest() {
