@@ -73,7 +73,7 @@ jobs:
 
       - name: Install Android SDK 36 and emulator image
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
 
       - name: Set up Gradle 9.3.1
         uses: ./.github/actions/gradle-actions/setup-gradle
@@ -120,14 +120,27 @@ jobs:
       - name: Run Android instrumentation tests on emulator
         uses: ./.github/actions/android-emulator-runner
         with:
-          api-level: 35
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_6
           script: |
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
-            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            for i in $(seq 1 20); do
+              focus="$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)"
+              echo "$focus"
+              if echo "$focus" | grep -q 'Application Not Responding'; then
+                adb shell input keyevent KEYCODE_BACK || true
+              fi
+              if echo "$focus" | grep -q 'mCurrentFocus=Window' && ! echo "$focus" | grep -q 'Application Not Responding'; then
+                break
+              fi
+              sleep 3
+            done
             gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Inspect APK package and signature

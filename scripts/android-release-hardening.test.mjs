@@ -22,6 +22,8 @@ test("release builds enable R8 minify, resource shrinking, and keep rules", asyn
   assert.match(rules, /JavascriptInterface/);
   assert.match(workflow, /:app:assembleRelease :app:bundleRelease :app:testDebugUnitTest/);
   assert.match(workflow, /requireReleaseSigning/);
+  assert.match(workflow, /api-level: 36/);
+  assert.match(workflow, /system-images;android-36;google_apis;x86_64/);
   assert.match(workflow, /uses: \.\/\.github\/actions\/setup-java/);
   assert.match(workflow, /uses: \.\/\.github\/actions\/gradle-actions\/setup-gradle/);
 });
