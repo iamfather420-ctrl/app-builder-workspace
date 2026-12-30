@@ -15,6 +15,7 @@ import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Base64;
 
 /** Hidden, origin-bound WebView that runs the first-party Daisy F4 ONNX client locally. */
 public final class DaisyVoiceWebView {
@@ -94,7 +95,7 @@ public final class DaisyVoiceWebView {
     private static String sha256Base64(String value) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            return android.util.Base64.encodeToString(digest, android.util.Base64.NO_WRAP);
+            return Base64.getEncoder().encodeToString(digest);
         } catch (Exception error) {
             throw new IllegalStateException("Unable to create Daisy WebView CSP hash.", error);
         }
