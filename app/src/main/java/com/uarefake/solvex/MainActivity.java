@@ -72,6 +72,9 @@ public final class MainActivity extends Activity {
     private TextView daisyView;
     private TextView marketplaceView;
     private MediaPlayer daisyPlayer;
+    private DaisyVoiceWebView daisyVoiceWebView;
+    private volatile boolean daisyVoiceReady;
+    private String pendingDaisyUtterance = "";
     private LinearLayout draftList;
     private EditText titleField;
     private EditText industryField;
@@ -214,6 +217,67 @@ public final class MainActivity extends Activity {
         TextView safety = label("Offline mode stores drafts and attachments locally; it does not execute the SOLVEX engine offline. Bluetooth transfer uses Android's user-approved share sheet. This app does not root the device, flash firmware, change bootloader state or replace Android OS components.", 11, MUTED);
         safety.setPadding(0, dp(20), 0, 0);
         root.addView(safety);
+
+        daisyVoiceWebView = new DaisyVoiceWebView(this, API, new DaisyVoiceWebView.Listener() {
+            @Override public void onReady(String metadataJson) {
+                try {
+                    JSONObject metadata = new JSONObject(metadataJson);
+                    String failure = DaisyVoicePolicy.validateProfile(true, metadata.optString("provider", ""), metadata.optString("voiceId", ""), "");
+                    if (failure != null) throw new IllegalStateException(failure);
+                    daisyVoiceReady = true;
+                    daisyView.setText("Daisy · Supertonic 3 F4 · local ONNX client ready");
+                    if (!pendingDaisyUtterance.isEmpty()) {
+                        String pending = pendingDaisyUtterance;
+                        pendingDaisyUtterance = "";
+                        daisyVoiceWebView.speak(pending);
+                    }
+                } catch (Exception error) {
+                    daisyVoiceReady = false;
+                    setStatus("Daisy voice unavailable: " + safeMessage(error) + ". No Android TTS fallback.");
+                }
+            }
+
+            @Override public void onAudioReady(String audioBase64, String metadataJson) {
+                io.execute(() -> {
+                    try {
+                        if (audioBase64 == null || audioBase64.length() > 5_500_000) throw new IllegalStateException("Daisy voice audio exceeded the mobile safety limit.");
+                        JSONObject metadata = new JSONObject(metadataJson);
+                        String failure = DaisyVoicePolicy.validateSpeak(
+                                metadata.optBoolean("ok", false),
+                                metadata.optString("provider", ""),
+                                metadata.optString("voiceId", ""),
+                                metadata.isNull("fallbackVoice") ? null : metadata.optString("fallbackVoice", ""),
+                                audioBase64,
+                                metadata.optString("code", ""),
+                                metadata.optString("message", "")
+                        );
+                        if (failure != null) throw new IllegalStateException(failure);
+                        if (!"daisy-haminja-canonical-v1".equals(metadata.optString("profileId", "")) || metadata.optInt("sampleRateHz", 0) <= 0) {
+                            throw new IllegalStateException("Daisy F4 audio metadata did not match the canonical profile.");
+                        }
+                        File wav = DaisyVoiceClient.writeWav(getCacheDir(), audioBase64);
+                        runOnUiThread(() -> {
+                            try {
+                                releaseDaisyPlayer();
+                                daisyPlayer = DaisyVoiceClient.play(wav);
+                                setStatus("Playing canonical Daisy voice · Supertonic 3 F4 · on-device ONNX.");
+                            } catch (Exception error) {
+                                setStatus("Daisy voice playback failed: " + safeMessage(error) + ". Android TTS is not used.");
+                            }
+                        });
+                    } catch (Exception error) {
+                        runOnUiThread(() -> setStatus("Daisy voice failed: " + safeMessage(error) + ". Android TTS is not used."));
+                    }
+                });
+            }
+
+            @Override public void onError(String message) {
+                daisyVoiceReady = false;
+                daisyView.setText("Daisy · canonical F4 voice unavailable · no fallback");
+                setStatus("Daisy voice failed: " + safeMessage(new IllegalStateException(message)) + ". Android TTS is not used.");
+            }
+        });
+        root.addView(daisyVoiceWebView.view(), new LinearLayout.LayoutParams(1, 1));
     }
 
     private TextView label(String text, int size, int color) {
@@ -1098,42 +1162,18 @@ public final class MainActivity extends Activity {
             setStatus("Daisy voice failed: network unavailable. Android TTS is not used.");
             return;
         }
-        setStatus("Requesting canonical Daisy voice from the SOLVEX backend…");
-        io.execute(() -> {
-            try {
-                JSONObject profile = DaisyVoiceClient.getProfile(API, sessionToken);
-                String profileError = DaisyVoicePolicy.validateProfile(
-                        profile.optBoolean("ok", profile.has("voiceId")),
-                        profile.optString("provider", ""),
-                        profile.optString("voiceId", ""),
-                        profile.optString("message", profile.optString("code", ""))
-                );
-                if (profileError != null) throw new IllegalStateException(profileError);
-                JSONObject spoken = DaisyVoiceClient.speak(API, sessionToken, DaisyAvailabilityPolicy.UNAVAILABLE);
-                String speakError = DaisyVoicePolicy.validateSpeak(
-                        spoken.optBoolean("ok", false),
-                        spoken.optString("provider", ""),
-                        spoken.optString("voiceId", ""),
-                        spoken.isNull("fallbackVoice") ? null : spoken.optString("fallbackVoice", ""),
-                        spoken.isNull("audioBase64") ? null : spoken.optString("audioBase64", ""),
-                        spoken.optString("code", ""),
-                        spoken.optString("message", spoken.optString("status", ""))
-                );
-                if (speakError != null) throw new IllegalStateException(speakError);
-                File wav = DaisyVoiceClient.writeWav(getCacheDir(), spoken.getString("audioBase64"));
-                runOnUiThread(() -> {
-                    try {
-                        releaseDaisyPlayer();
-                        daisyPlayer = DaisyVoiceClient.play(wav);
-                        setStatus("Playing canonical Daisy voice · Supertonic 3 F4.");
-                    } catch (Exception error) {
-                        setStatus("Daisy voice playback failed: " + safeMessage(error) + ". Android TTS is not used.");
-                    }
-                });
-            } catch (Exception error) {
-                setStatus("Daisy voice failed: " + safeMessage(error) + ". Android TTS is not used.");
-            }
-        });
+        if (daisyVoiceWebView == null) {
+            setStatus("Daisy F4 ONNX client is unavailable. Android TTS is not used.");
+            return;
+        }
+        String utterance = DaisyAvailabilityPolicy.UNAVAILABLE;
+        if (!daisyVoiceReady) {
+            pendingDaisyUtterance = utterance;
+            setStatus("Loading checksum-pinned Daisy F4 ONNX model on this device…");
+            return;
+        }
+        setStatus("Synthesizing canonical Daisy F4 locally on this device…");
+        daisyVoiceWebView.speak(utterance);
     }
 
     private void releaseDaisyPlayer() {
@@ -1148,6 +1188,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         io.shutdownNow();
         releaseDaisyPlayer();
+        if (daisyVoiceWebView != null) daisyVoiceWebView.destroy();
         if (drafts != null) drafts.close();
         super.onDestroy();
     }
