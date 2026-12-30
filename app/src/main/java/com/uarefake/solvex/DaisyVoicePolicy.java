@@ -6,6 +6,7 @@ public final class DaisyVoicePolicy {
     public static final String SPEAK_PATH = "/api/daisy/voice/speak";
     public static final String PROVIDER = "supertonic-3";
     public static final String VOICE_ID = "F4";
+    public static final String PROFILE_ID = "daisy-haminja-canonical-v1";
     public static final String PUBLIC_ORIGIN = "https://uarefake.space";
 
     private DaisyVoicePolicy() { }
