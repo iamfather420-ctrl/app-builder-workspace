@@ -33,12 +33,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git init
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${CHECKOUT_SHA}"
+          git checkout --force FETCH_HEAD
       - name: Set up Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: ./.github/actions/setup-node
         with:
           node-version: 22
           cache: npm
@@ -56,9 +61,12 @@ jobs:
         run: npx eslint src/lib/catalog.ts src/lib/catalog.test.ts src/lib/store.ts src/lib/use-marketplace-catalog.ts src/routes/cart.tsx src/routes/index.tsx src/routes/store.tsx 'src/routes/store.$sku.tsx'
       - name: Commit reconciled lockfile on same-repository PRs
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git add package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m 'chore: reconcile npm lockfile'
@@ -66,7 +74,7 @@ jobs:
           fi
       - name: Upload reconciled lockfile for review
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: ./.github/actions/upload-artifact
         with:
           name: marketplace-client-lockfile
           path: package-lock.json
