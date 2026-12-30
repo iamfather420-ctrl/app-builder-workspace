@@ -1,6 +1,6 @@
 package com.uarefake.solvex;
 
-/** Canonical Daisy voice uses only the Full-Build Supertonic 3 F4 endpoints. */
+/** Canonical Daisy voice uses the first-party local Supertonic 3 F4 ONNX client. */
 public final class DaisyVoicePolicy {
     public static final String PROVIDER = "supertonic-3";
     public static final String VOICE_ID = "F4";
