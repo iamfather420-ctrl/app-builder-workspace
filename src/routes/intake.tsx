@@ -35,6 +35,7 @@ function ProblemIntake() {
   const [impact, setImpact] = useState("");
   const [constraints, setConstraints] = useState("");
   const [desiredOutcome, setDesiredOutcome] = useState("");
+  const [supportingDocuments, setSupportingDocuments] = useState<Array<{ filename: string; mimeType: string; contentBase64: string; size: number }>>([]);
   const [customerConfirmed, setCustomerConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
@@ -137,6 +138,10 @@ function ProblemIntake() {
           description,
           industry,
           constraints: constraints.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+          expectedOutcome: desiredOutcome.trim(),
+          supportingDocuments: supportingDocuments.map(({ filename, mimeType, contentBase64 }) => ({
+            filename, mimeType, contentBase64,
+          })),
           customerConfirmed: true,
         },
       });
@@ -228,8 +233,62 @@ function ProblemIntake() {
               className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="Put each constraint on a separate line." />
           </label>
           <label className="block text-sm font-medium">Desired outcome
-            <textarea required maxLength={1800} rows={2} value={desiredOutcome} onChange={(event) => setDesiredOutcome(event.target.value)}
+            <textarea required maxLength={4000} rows={2} value={desiredOutcome} onChange={(event) => setDesiredOutcome(event.target.value)}
               className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-sm" placeholder="What would an acceptable result look like?" />
+          </label>
+          <label className="block text-sm font-medium">Supporting documents
+            <input
+              type="file"
+              multiple
+              accept=".pdf,.txt,.json,.png,.jpg,.jpeg,application/pdf,text/plain,application/json,image/png,image/jpeg"
+              className="mt-2 block w-full text-sm"
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                void Promise.all(files.map(async (file) => {
+                  const buffer = await file.arrayBuffer();
+                  const bytes = new Uint8Array(buffer);
+                  let binary = "";
+                  bytes.forEach((value) => { binary += String.fromCharCode(value); });
+                  return {
+                    filename: file.name,
+                    mimeType: file.type,
+                    contentBase64: btoa(binary),
+                    size: file.size,
+                  };
+                })).then((encoded) => {
+                  const next = [...supportingDocuments, ...encoded];
+                  const total = next.reduce((sum, item) => sum + item.size, 0);
+                  if (next.length > 3) {
+                    setResultKind("error");
+                    setResult("Attach no more than 3 supporting documents.");
+                    return;
+                  }
+                  if (encoded.some((item) => item.size <= 0 || item.size > 512 * 1024) || total > 600 * 1024) {
+                    setResultKind("error");
+                    setResult("Each supporting document must be 1 byte to 512 KiB, and 600 KiB combined.");
+                    return;
+                  }
+                  setSupportingDocuments(next);
+                }).catch(() => {
+                  setResultKind("error");
+                  setResult("Supporting documents could not be read.");
+                });
+                event.target.value = "";
+              }}
+            />
+            <span className="mt-2 block text-xs text-muted">PDF, TXT, JSON, PNG, or JPEG. Up to 3 files, 512 KiB each, 600 KiB total. These upload with the problem as Full-Build `supporting_documents`.</span>
+            {supportingDocuments.length > 0 ? (
+              <ul className="mt-2 space-y-1 text-xs text-muted">
+                {supportingDocuments.map((document) => (
+                  <li key={`${document.filename}-${document.size}`} className="flex items-center justify-between gap-3">
+                    <span>{document.filename} · {document.size} bytes</span>
+                    <button type="button" className="underline" onClick={() => setSupportingDocuments((current) => current.filter((item) => item !== document))}>
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </label>
           <label className="flex items-start gap-3 text-sm leading-5">
             <input type="checkbox" required checked={customerConfirmed}

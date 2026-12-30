@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { ParaiStrip } from "@/components/parai";
 import { StateChip } from "@/components/ui/badge";
 import { agents } from "@/lib/registry";
-import { executionGates } from "@/lib/solvex/gates-data";
+import { SOLVEX_SYSTEM_GATES } from "@/lib/solvex/verification-gates";
 import { solvexNodes } from "@/lib/solvex/nodes-data";
 import { manifest } from "@/lib/manifest";
 import { useAppStore } from "@/lib/store";
@@ -11,7 +11,6 @@ import { useAppStore } from "@/lib/store";
 export const Route = createFileRoute("/space/")({ component: SpaceHome });
 
 function SpaceHome() {
-  const runs = useAppStore((s) => s.runs);
   const orders = useAppStore((s) => s.orders);
 
   return (
@@ -81,19 +80,19 @@ function SpaceHome() {
             Open MMTAI
           </Link>
         </div>
-        <ParaiStrip active={runs[0]?.stage} compact />
+        <ParaiStrip compact />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section>
           <h2 className="font-display text-xl font-semibold tracking-tight">
-            15-gate pipeline
+            46-gate catalog
           </h2>
           <p className="mt-1 font-mono text-2xs text-muted">
-            {manifest.gates.passed}/{manifest.gates.total} passed · {manifest.gates.verdict}
+            {manifest.gates.total} Full-Build system gates · results not reported
           </p>
           <ul className="mt-3 max-h-72 space-y-1 overflow-auto">
-            {executionGates.map((g) => (
+            {SOLVEX_SYSTEM_GATES.map((g) => (
               <li
                 key={g.id}
                 className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 hairline"
@@ -102,7 +101,7 @@ function SpaceHome() {
                   <p className="text-sm">{g.name}</p>
                   <p className="font-mono text-2xs text-muted">{g.id}</p>
                 </div>
-                <StateChip state={g.passed ? "VERIFIED" : g.status} />
+                <StateChip state="NOT_REPORTED" />
               </li>
             ))}
           </ul>
