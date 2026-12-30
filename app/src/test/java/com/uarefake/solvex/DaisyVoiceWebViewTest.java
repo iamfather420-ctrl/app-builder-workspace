@@ -6,6 +6,10 @@ import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
+
 public final class DaisyVoiceWebViewTest {
     @Test public void bootstrapUsesPinnedFirstPartyF4ClientAndStrictWebAssemblyCsp() {
         String html = DaisyVoiceWebView.buildHtml("https://solvex-kinetic-120-clone.onrender.com");
@@ -14,6 +18,15 @@ public final class DaisyVoiceWebViewTest {
         assertTrue(html.contains("/api/daisy/voice/client.mjs"));
         assertTrue(html.contains("window.SolvexDaisyBridge.onAudioReady"));
         assertTrue(html.contains("sha256-"));
+        try {
+            int scriptStart = html.indexOf("<script>") + "<script>".length();
+            int scriptEnd = html.indexOf("</script>", scriptStart);
+            String script = html.substring(scriptStart, scriptEnd);
+            String hash = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(script.getBytes(StandardCharsets.UTF_8)));
+            assertTrue(html.contains("'sha256-" + hash + "'"));
+        } catch (Exception error) {
+            throw new AssertionError(error);
+        }
         assertFalse(html.contains("speechSynthesis"));
         assertFalse(html.contains("textToSpeech"));
         assertFalse(html.contains("'unsafe-eval'"));
