@@ -34,18 +34,28 @@ test("Daisy page does not fake a 160 ms stage loop", async () => {
   assert.doesNotMatch(page, /ParaiStrip/);
 });
 
-test("Android Daisy voice never falls back to platform TTS", async () => {
+test("Android Daisy voice uses the local canonical F4 ONNX client without TTS or server speak fallback", async () => {
   const root = new URL("../app/src/", import.meta.url);
   const files = await walk(root.pathname);
   for (const file of files) {
     if (!file.endsWith(".java")) continue;
     const text = await readFile(file, "utf8");
-    assert.doesNotMatch(text, /TextToSpeech|android\.speech\.tts/, `${file} uses Android TTS`);
+    assert.doesNotMatch(text, /TextToSpeech|android\.speech\.tts/, file + " uses Android TTS");
   }
   const policy = await readFile(new URL("../app/src/main/java/com/uarefake/solvex/DaisyVoicePolicy.java", import.meta.url), "utf8");
   const client = await readFile(new URL("../app/src/main/java/com/uarefake/solvex/DaisyVoiceClient.java", import.meta.url), "utf8");
-  assert.match(policy, /\/api\/daisy\/voice\/profile/);
-  assert.match(policy, /\/api\/daisy\/voice\/speak/);
-  assert.match(client, /DaisyVoicePolicy\.PROFILE_PATH/);
-  assert.match(client, /DaisyVoicePolicy\.SPEAK_PATH/);
+  const webView = await readFile(new URL("../app/src/main/java/com/uarefake/solvex/DaisyVoiceWebView.java", import.meta.url), "utf8");
+  const activity = await readFile(new URL("../app/src/main/java/com/uarefake/solvex/MainActivity.java", import.meta.url), "utf8");
+  assert.match(policy, /PROFILE_ID = "daisy-haminja-canonical-v1"/);
+  assert.match(policy, /PROVIDER = "supertonic-3"/);
+  assert.match(policy, /VOICE_ID = "F4"/);
+  assert.doesNotMatch(policy, /PROFILE_PATH|SPEAK_PATH/);
+  assert.doesNotMatch(client, /HttpURLConnection|\/api\/daisy\/voice\/speak|PROFILE_PATH|SPEAK_PATH/);
+  assert.match(webView, /loadDaisyCanonicalVoiceClient/);
+  assert.match(webView, /api\/daisy\/voice\/client\.mjs/);
+  assert.match(webView, /wasm-unsafe-eval/);
+  assert.match(webView, /fallbackVoice != null/);
+  assert.match(webView, /voiceId !== 'F4'/);
+  assert.match(activity, /new DaisyVoiceWebView/);
+  assert.doesNotMatch(activity, /DaisyVoiceClient\.speak/);
 });
