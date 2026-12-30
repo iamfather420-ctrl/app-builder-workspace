@@ -1,0 +1,28 @@
+package com.uarefake.solvex;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public final class DaisyVoiceWebViewTest {
+    @Test public void bootstrapUsesPinnedFirstPartyF4ClientAndStrictWebAssemblyCsp() {
+        String html = DaisyVoiceWebView.buildHtml("https://solvex-kinetic-120-clone.onrender.com");
+        assertTrue(html.contains("script-src 'self' 'wasm-unsafe-eval' https://solvex-kinetic-120-clone.onrender.com"));
+        assertTrue(html.contains("loadDaisyCanonicalVoiceClient"));
+        assertTrue(html.contains("/api/daisy/voice/client.mjs"));
+        assertTrue(html.contains("window.SolvexDaisyBridge.onAudioReady"));
+        assertTrue(html.contains("sha256-"));
+        assertFalse(html.contains("speechSynthesis"));
+        assertFalse(html.contains("textToSpeech"));
+        assertFalse(html.contains("'unsafe-eval'"));
+    }
+
+    @Test public void bootstrapRequiresCanonicalF4AndRejectsFallbackAudio() {
+        String html = DaisyVoiceWebView.buildHtml("https://solvex-kinetic-120-clone.onrender.com");
+        assertTrue(html.contains("result.provider !== 'supertonic-3'"));
+        assertTrue(html.contains("result.voiceId !== 'F4'"));
+        assertTrue(html.contains("result.fallbackVoice != null"));
+        assertTrue(html.contains("result.wavBytes instanceof ArrayBuffer"));
+    }
+}
