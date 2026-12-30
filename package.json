@@ -22,7 +22,8 @@
     "test:catalog": "node --experimental-strip-types --test src/lib/catalog.test.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test:marketplace-handoff": "node --experimental-strip-types --test src/lib/solvex/marketplace-handoff.test.ts"
+    "test:marketplace-handoff": "node --experimental-strip-types --test src/lib/solvex/marketplace-handoff.test.ts",
+    "build:android": "bash scripts/build-android-apk.sh"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
