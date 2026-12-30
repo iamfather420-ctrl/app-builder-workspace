@@ -1,0 +1,14 @@
+# Render is the only allowed host for this workspace's web build.
+# The native Android APK is built separately and talks to the Kinetic API on Render.
+services:
+  - type: web
+    name: solvex-app-builder
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build:render
+    startCommand: npm run start:render
+    envVars:
+      - key: NITRO_PRESET
+        value: node-server
+      - key: NODE_VERSION
+        value: "22"

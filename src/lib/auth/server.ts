@@ -168,6 +168,9 @@ const grokOAuthPlugin = authConfigured
         // `prompt=select_account`, the user always gets the account chooser
         // and can pick (or switch) which account to sign in with.
         authorizationUrlParams: { idp, prompt: "login" },
+        // The Grok broker preview client currently allowlists the 1.6 callback
+        // path. Keep PKCE on; 1.7 uses /api/auth/callback/:id.
+        pkce: true,
       })),
     })
   : null;
