@@ -106,8 +106,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: |
-            adb shell input keyevent 82
+            adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Inspect APK package and signature
