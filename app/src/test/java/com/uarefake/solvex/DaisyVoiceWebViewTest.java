@@ -18,6 +18,15 @@ public final class DaisyVoiceWebViewTest {
         assertFalse(html.contains("'unsafe-eval'"));
     }
 
+    @Test public void rejectsNonFirstPartyApiOrigins() {
+        try {
+            DaisyVoiceWebView.buildHtml("https://attacker.example");
+            fail("Expected non-first-party origin to be rejected.");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("first-party Kinetic origin"));
+        }
+    }
+
     @Test public void bootstrapRequiresCanonicalF4AndRejectsFallbackAudio() {
         String html = DaisyVoiceWebView.buildHtml("https://solvex-kinetic-120-clone.onrender.com");
         assertTrue(html.contains("result.provider !== 'supertonic-3'"));
