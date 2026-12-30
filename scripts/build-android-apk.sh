@@ -23,9 +23,16 @@ for tool in "$SDK_ROOT/build-tools/36.0.0/aapt" "$SDK_ROOT/build-tools/36.0.0/ap
   fi
 done
 
-gradle --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest
+gradle --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease
 APK="app/build/outputs/apk/debug/app-debug.apk"
 test -s "$APK"
 "$SDK_ROOT/build-tools/36.0.0/aapt" dump badging "$APK"
 "$SDK_ROOT/build-tools/36.0.0/apksigner" verify --verbose "$APK"
 sha256sum "$APK"
+RELEASE_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+if [[ ! -s "$RELEASE_APK" ]]; then
+  RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+fi
+test -s "$RELEASE_APK"
+"$SDK_ROOT/build-tools/36.0.0/aapt" dump badging "$RELEASE_APK"
+sha256sum "$RELEASE_APK"
