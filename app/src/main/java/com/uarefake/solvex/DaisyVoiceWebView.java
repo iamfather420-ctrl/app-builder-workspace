@@ -77,6 +77,9 @@ public final class DaisyVoiceWebView {
 
     static String buildHtml(String apiBase) {
         String normalized = apiBase == null || apiBase.trim().isEmpty() ? API_ORIGIN : apiBase.replaceAll("/+$", "");
+        if (!API_ORIGIN.equals(normalized)) {
+            throw new IllegalArgumentException("Daisy voice accepts only the first-party Kinetic origin.");
+        }
         String escaped = normalized.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;");
         String hash = sha256Base64(BOOTSTRAP);
         String csp = "default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; "
