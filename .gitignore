@@ -13,3 +13,10 @@ artifacts/
 .DS_Store
 screenshots/*
 !screenshots/.gitkeep
+
+# Native Android build output and local signing material
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
