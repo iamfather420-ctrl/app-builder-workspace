@@ -16,6 +16,20 @@
 -keep class com.uarefake.solvex.TokenVault { *; }
 -keep class com.uarefake.solvex.DraftStore { *; }
 -keep class com.uarefake.solvex.DraftStore$** { *; }
+-keep class com.uarefake.solvex.DaisyAvailabilityPolicy { *; }
+-keep class com.uarefake.solvex.DaisyVoicePolicy { *; }
+-keep class com.uarefake.solvex.DaisyVoiceClient { *; }
+-keep class com.uarefake.solvex.JobProgressPolicy { *; }
+
+# WebView clients and any future JavaScript bridges must survive R8.
+-keep class android.webkit.WebView { *; }
+-keep class android.webkit.WebViewClient { *; }
+-keep class android.webkit.WebChromeClient { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepattributes JavascriptInterface
+-keepattributes *Annotation*
 
 # org.json is provided by the Android platform; keep model field names used
 # when reflecting persisted backend payloads.

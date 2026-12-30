@@ -201,6 +201,10 @@ public final class MainActivity extends Activity {
         Button business = button("Open business marketplace");
         business.setOnClickListener(v -> openSurface("https://uarefake.com/store"));
         root.addView(business, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
+        Button privacy = button("Privacy policy");
+        privacy.setContentDescription("solvex-privacy-policy");
+        privacy.setOnClickListener(v -> openSurface(BuildConfig.PRIVACY_POLICY_URL));
+        root.addView(privacy, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
 
         root.addView(label("SAVED ON THIS DEVICE", 12, ACCENT), margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 22, 0, 8));
         draftList = new LinearLayout(this);

@@ -13,7 +13,15 @@ test("release builds enable R8 minify, resource shrinking, and keep rules", asyn
   assert.match(rules, /com\.uarefake\.solvex\.WorkspaceActivity/);
   assert.match(rules, /com\.uarefake\.solvex\.ShareFileProvider/);
   assert.match(rules, /com\.uarefake\.solvex\.BuildConfig/);
-  assert.match(workflow, /:app:assembleRelease :app:testDebugUnitTest/);
+  assert.match(gradle, /targetSdk = 36/);
+  assert.match(gradle, /ANDROID_KEYSTORE_BASE64/);
+  assert.match(gradle, /ANDROID_KEYSTORE_PASSWORD/);
+  assert.match(gradle, /ANDROID_KEY_ALIAS/);
+  assert.match(gradle, /ANDROID_KEY_PASSWORD/);
+  assert.match(gradle, /requireReleaseSigning/);
+  assert.match(rules, /JavascriptInterface/);
+  assert.match(workflow, /:app:assembleRelease :app:bundleRelease :app:testDebugUnitTest/);
+  assert.match(workflow, /requireReleaseSigning/);
   assert.match(workflow, /uses: \.\/\.github\/actions\/setup-java/);
   assert.match(workflow, /uses: \.\/\.github\/actions\/gradle-actions\/setup-gradle/);
 });

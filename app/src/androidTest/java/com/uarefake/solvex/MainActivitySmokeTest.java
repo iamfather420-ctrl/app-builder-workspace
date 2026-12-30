@@ -40,5 +40,6 @@ public final class MainActivitySmokeTest {
     @Test public void daisySurfaceShowsUnavailableUntilAuthoritativeSessionIsLive() {
         onView(withText(containsString("Daisy unavailable"))).perform(scrollTo()).check(matches(isDisplayed()));
         onView(withText("Play Daisy canonical voice")).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withContentDescription("solvex-privacy-policy")).perform(scrollTo()).check(matches(isDisplayed()));
     }
 }
