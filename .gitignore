@@ -20,3 +20,9 @@ screenshots/*
 local.properties
 *.jks
 *.keystore
+
+# Vendored GitHub Actions ship compiled dist/ and, for the emulator runner, node_modules/.
+!.github/actions/**/dist/
+!.github/actions/**/dist/**
+!.github/actions/**/node_modules/
+!.github/actions/**/node_modules/**
