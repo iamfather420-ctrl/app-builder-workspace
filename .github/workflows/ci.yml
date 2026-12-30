@@ -73,7 +73,7 @@ jobs:
 
       - name: Install Android SDK 36 and emulator image
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
 
       - name: Set up Gradle 9.3.1
         uses: ./.github/actions/gradle-actions/setup-gradle
@@ -91,8 +91,24 @@ jobs:
       - name: Assemble debug APK and run unit tests
         run: gradle --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest
 
-      - name: Assemble minified release APK and run release unit tests
-        run: gradle --no-daemon --stacktrace :app:assembleRelease :app:testDebugUnitTest
+      - name: Assemble minified release APK and AAB
+        run: gradle --no-daemon --stacktrace :app:assembleRelease :app:bundleRelease :app:testDebugUnitTest
+
+      - name: Fail closed when release signing secrets are absent
+        run: |
+          if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" || -n "${ANDROID_KEYSTORE_PATH:-}" ]]; then
+            gradle --no-daemon --stacktrace :app:requireReleaseSigning
+            exit 0
+          fi
+          set +e
+          gradle --no-daemon --stacktrace :app:requireReleaseSigning
+          status=$?
+          set -e
+          if [[ "$status" -eq 0 ]]; then
+            echo "Release signing unexpectedly succeeded without owner secrets."
+            exit 1
+          fi
+          echo "Release signing failed closed without owner secrets, as required."
 
       - name: Enable KVM for the Android emulator
         run: |
@@ -104,13 +120,16 @@ jobs:
       - name: Run Android instrumentation tests on emulator
         uses: ./.github/actions/android-emulator-runner
         with:
-          api-level: 35
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_6
           script: |
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
             adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
@@ -129,7 +148,10 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$RELEASE_APK"
           sha256sum "$RELEASE_APK"
           grep -R "isMinifyEnabled = true" app/build.gradle.kts
+          grep -R "targetSdk = 36" app/build.gradle.kts
           test -f app/proguard-rules.pro
+          test -s app/build/outputs/bundle/release/app-release.aab
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$RELEASE_APK" | grep "targetSdkVersion:'36'"
 
       - name: Upload debug APK
         uses: ./.github/actions/upload-artifact

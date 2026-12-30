@@ -6,7 +6,7 @@ This native Android application is part of the unified SOLVEX application worksp
 
 - Target device: Motorola moto g 5G (2024), model XT2417-1 (fogo), Android 15.
 - Package: `com.uarefake.solvex`.
-- Compile SDK: 36; target SDK: 35; minimum SDK: 26.
+- Compile SDK: 36; target SDK: 36; minimum SDK: 26.
 - The app runs in the normal Android application sandbox. It does not request root, device-admin, accessibility, bootloader, firmware-flash, or system-app privileges.
 - The app does not run the SOLVEX engine locally and does not claim that offline work has been executed or verified.
 
