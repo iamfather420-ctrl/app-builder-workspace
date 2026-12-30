@@ -9,6 +9,7 @@ import org.junit.runner.RunWith;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -27,9 +28,9 @@ public final class WorkspaceActivitySmokeTest {
         launch.putExtra(WorkspaceActivity.EXTRA_TITLE, "SOLVEX Workspace");
         activity.launchActivity(launch);
 
-        onView(withText("Home")).check(matches(isDisplayed()));
-        onView(withText("Intake")).check(matches(isDisplayed()));
-        onView(withText("Daisy")).perform(click());
+        onView(withText("Home")).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withText("Intake")).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withText("Daisy")).perform(scrollTo(), click());
         onView(withText(containsString("Daisy unavailable"))).check(matches(isDisplayed()));
         assertEquals("/api/daisy/session", activity.getActivity().lastRequestedUrlForTest());
     }

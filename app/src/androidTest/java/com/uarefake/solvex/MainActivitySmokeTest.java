@@ -6,11 +6,13 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import static androidx.test.espresso.Espresso.closeSoftKeyboard;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.containsString;
 
@@ -21,13 +23,18 @@ public final class MainActivitySmokeTest {
 
     @Test public void manualSaveCreatesLocalDraftWithoutSubmitting() {
         onView(withText("Save draft on this device")).perform(scrollTo(), click());
-        onView(withText(containsString("Local draft saved"))).check(matches(isDisplayed()));
+        closeSoftKeyboard();
+        onView(withContentDescription("solvex-status")).perform(scrollTo());
+        onView(withContentDescription("solvex-status"))
+                .check(matches(withText(containsString("Local draft saved"))));
     }
 
     @Test public void submitRejectsMissingProblemTitleAndDescription() {
         onView(withText("Submit to SOLVEX / queue if offline")).perform(scrollTo(), click());
-        onView(withText(containsString("Problem title must be 1–160 characters.")))
-                .check(matches(isDisplayed()));
+        closeSoftKeyboard();
+        onView(withContentDescription("solvex-status")).perform(scrollTo());
+        onView(withContentDescription("solvex-status"))
+                .check(matches(withText(containsString("Problem title must be 1–160 characters."))));
     }
 
     @Test public void daisySurfaceShowsUnavailableUntilAuthoritativeSessionIsLive() {

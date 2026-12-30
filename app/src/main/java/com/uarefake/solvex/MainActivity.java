@@ -126,6 +126,7 @@ public final class MainActivity extends Activity {
         root.addView(signOut, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 6, 0, 10));
 
         statusView = label("Checking network…", 13, MUTED);
+        statusView.setContentDescription("solvex-status");
         statusView.setPadding(dp(12), dp(10), dp(12), dp(10));
         statusView.setBackgroundColor(PANEL);
         root.addView(statusView, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 0, 0, 16));
