@@ -39,16 +39,13 @@ export const readPlatformStatus = createServerFn({ method: "GET" }).handler(asyn
     "PAYPAL_SANDBOX_KEY",
   ].some(present);
   const database = present("DATABASE_URL") || present("NEON_DATABASE_URL");
-  const xai = present("XAI_API_KEY");
   const space = await spaceHealth();
 
   const services: PlatformService[] = [
     {
-      name: "xAI compiler",
-      state: xai ? "READY" : "UNAVAILABLE",
-      detail: xai
-        ? "XAI_API_KEY is present. solve --grok and open Daisy questions use it. The key is never sent to the browser."
-        : "XAI_API_KEY is absent. Remote compile stays closed.",
+      name: "Daisy session",
+      state: "UNAVAILABLE",
+      detail: "Daisy unavailable. The authoritative daisy-session/v1 WebSocket is not live. External language models are not used.",
     },
     {
       name: "PayPal hosted checkout",

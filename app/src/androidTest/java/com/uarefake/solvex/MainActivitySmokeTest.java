@@ -29,4 +29,9 @@ public final class MainActivitySmokeTest {
         onView(withText(containsString("Problem title must be 1–160 characters.")))
                 .check(matches(isDisplayed()));
     }
+
+    @Test public void daisySurfaceShowsUnavailableUntilAuthoritativeSessionIsLive() {
+        onView(withText(containsString("Daisy unavailable"))).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withText("Play Daisy canonical voice")).perform(scrollTo()).check(matches(isDisplayed()));
+    }
 }

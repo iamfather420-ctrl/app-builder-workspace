@@ -159,7 +159,13 @@ public final class WorkspaceActivity extends Activity {
 
     private void addNavigation(LinearLayout parent, String title, String path) {
         Button item = button(title);
-        item.setOnClickListener(v -> load(path.startsWith("https://") ? path : SPACE + path));
+        item.setOnClickListener(v -> {
+            if ("Daisy".equals(title) || "/space/daisy".equals(path)) {
+                showDaisyUnavailable();
+                return;
+            }
+            load(path.startsWith("https://") ? path : SPACE + path);
+        });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
         params.setMargins(0, dp(5), dp(6), dp(5));
@@ -174,6 +180,13 @@ public final class WorkspaceActivity extends Activity {
         titleView.setText("SOLVEX Workspace");
         lastRequestedUrl = url;
         webView.loadUrl(url);
+    }
+
+    private void showDaisyUnavailable() {
+        lastRequestedUrl = DaisyAvailabilityPolicy.SESSION_PATH;
+        titleView.setText("Daisy");
+        statusView.setText(DaisyAvailabilityPolicy.statusText());
+        if (webView != null) webView.loadUrl("about:blank");
     }
 
     String lastRequestedUrlForTest() {

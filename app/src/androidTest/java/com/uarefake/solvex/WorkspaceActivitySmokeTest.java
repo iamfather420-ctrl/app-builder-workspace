@@ -12,6 +12,7 @@ import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.hamcrest.Matchers.containsString;
 
 import static org.junit.Assert.assertEquals;
 
@@ -29,6 +30,7 @@ public final class WorkspaceActivitySmokeTest {
         onView(withText("Home")).check(matches(isDisplayed()));
         onView(withText("Intake")).check(matches(isDisplayed()));
         onView(withText("Daisy")).perform(click());
-        assertEquals("https://uarefake.space/space/daisy", activity.getActivity().lastRequestedUrlForTest());
+        onView(withText(containsString("Daisy unavailable"))).check(matches(isDisplayed()));
+        assertEquals("/api/daisy/session", activity.getActivity().lastRequestedUrlForTest());
     }
 }
