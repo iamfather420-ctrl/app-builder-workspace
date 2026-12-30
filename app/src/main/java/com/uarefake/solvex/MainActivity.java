@@ -192,7 +192,7 @@ public final class MainActivity extends Activity {
         root.addView(label("CONNECTED SOLVEX SURFACES", 12, ACCENT),
                 margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 22, 0, 8));
         Button terminal = button("Open full SOLVEX workspace");
-        terminal.setOnClickListener(v -> openSurface("https://uarefake.space/terminal"));
+        terminal.setOnClickListener(v -> openSurface("https://uarefake.space/"));
         root.addView(terminal);
         daisyView = label(DaisyAvailabilityPolicy.statusText(), 12, MUTED);
         daisyView.setPadding(dp(12), dp(10), dp(12), dp(10));

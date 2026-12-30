@@ -5,9 +5,15 @@ import static org.junit.Assert.*;
 
 public final class WorkspaceNavigationPolicyTest {
     @Test public void allowsOnlyOfficialHttpsWorkspaceDestinations() {
-        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/space/daisy"));
-        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.com/store"));
-        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://www.uarefake.space/terminal"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/#solvex-intake"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/#daisy-assistant"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/?tab=operators"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/?tab=operations"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/?tab=terminal"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/?tab=evidence"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.space/verification"));
+        assertTrue(WorkspaceNavigationPolicy.isAllowed("https://uarefake.com/#marketplace"));
         assertTrue(WorkspaceNavigationPolicy.isAllowed("https://www.uarefake.com"));
     }
 

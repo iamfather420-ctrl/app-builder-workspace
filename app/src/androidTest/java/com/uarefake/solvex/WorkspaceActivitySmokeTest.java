@@ -13,7 +13,6 @@ import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
-import static org.hamcrest.Matchers.containsString;
 
 import static org.junit.Assert.assertEquals;
 
@@ -24,14 +23,18 @@ public final class WorkspaceActivitySmokeTest {
 
     @Test public void integratedWorkspaceExposesCoreModulesAndDaisyNavigationWorks() {
         Intent launch = new Intent();
-        launch.putExtra(WorkspaceActivity.EXTRA_URL, "https://uarefake.space/terminal");
+        launch.putExtra(WorkspaceActivity.EXTRA_URL, "https://uarefake.space/");
         launch.putExtra(WorkspaceActivity.EXTRA_TITLE, "SOLVEX Workspace");
         activity.launchActivity(launch);
 
         onView(withText("Home")).perform(scrollTo()).check(matches(isDisplayed()));
         onView(withText("Intake")).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withText("Operators")).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withText("Execution")).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withText("Run/Test")).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withText("Proofs")).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withText("Verification")).perform(scrollTo()).check(matches(isDisplayed()));
         onView(withText("Daisy")).perform(scrollTo(), click());
-        onView(withText(containsString("Daisy unavailable"))).check(matches(isDisplayed()));
-        assertEquals("/api/daisy/session", activity.getActivity().lastRequestedUrlForTest());
+        assertEquals("https://uarefake.space/#daisy-assistant", activity.getActivity().lastRequestedUrlForTest());
     }
 }
