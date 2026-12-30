@@ -6,6 +6,7 @@ import android.os.Build;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.SslErrorHandler;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -54,6 +55,10 @@ public final class DaisyVoiceWebView {
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, android.net.http.SslError error) {
                 handler.cancel();
                 listener.onError("Daisy voice TLS verification failed.");
+            }
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                listener.onError("Daisy ONNX WebView renderer was terminated; no fallback voice is available.");
+                return true;
             }
         });
         webView.addJavascriptInterface(new Bridge(), "SolvexDaisyBridge");
