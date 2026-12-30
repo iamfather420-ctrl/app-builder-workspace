@@ -32,6 +32,7 @@ public final class WorkspaceActivity extends Activity {
     private TextView titleView;
     private TextView statusView;
     private String lastRequestedUrl;
+    private boolean daisyUnavailable;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -119,10 +120,15 @@ public final class WorkspaceActivity extends Activity {
             }
 
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (daisyUnavailable) return;
                 statusView.setText("Loading secure SOLVEX workspace…");
             }
 
             @Override public void onPageFinished(WebView view, String url) {
+                if (daisyUnavailable) {
+                    statusView.setText(DaisyAvailabilityPolicy.statusText());
+                    return;
+                }
                 statusView.setText("Secure workspace · " + Uri.parse(url).getHost());
             }
 
@@ -177,16 +183,21 @@ public final class WorkspaceActivity extends Activity {
             statusView.setText("Navigation blocked: an HTTPS destination is required.");
             return;
         }
+        daisyUnavailable = false;
         titleView.setText("SOLVEX Workspace");
         lastRequestedUrl = url;
         webView.loadUrl(url);
     }
 
     private void showDaisyUnavailable() {
+        daisyUnavailable = true;
         lastRequestedUrl = DaisyAvailabilityPolicy.SESSION_PATH;
         titleView.setText("Daisy");
         statusView.setText(DaisyAvailabilityPolicy.statusText());
-        if (webView != null) webView.loadUrl("about:blank");
+        if (webView != null) {
+            webView.stopLoading();
+            webView.loadUrl("about:blank");
+        }
     }
 
     String lastRequestedUrlForTest() {
