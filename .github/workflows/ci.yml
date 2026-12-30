@@ -68,6 +68,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: ./.github/actions/setup-android
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK 36 and emulator image
         run: |
