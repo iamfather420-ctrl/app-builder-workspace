@@ -8,6 +8,7 @@ import org.junit.runner.RunWith;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -19,12 +20,12 @@ public final class MainActivitySmokeTest {
             new ActivityTestRule<>(MainActivity.class);
 
     @Test public void manualSaveCreatesLocalDraftWithoutSubmitting() {
-        onView(withText("Save draft on this device")).perform(click());
+        onView(withText("Save draft on this device")).perform(scrollTo(), click());
         onView(withText(containsString("Local draft saved"))).check(matches(isDisplayed()));
     }
 
     @Test public void submitRejectsMissingProblemTitleAndDescription() {
-        onView(withText("Submit to SOLVEX / queue if offline")).perform(click());
+        onView(withText("Submit to SOLVEX / queue if offline")).perform(scrollTo(), click());
         onView(withText(containsString("Problem title must be 1–160 characters.")))
                 .check(matches(isDisplayed()));
     }
