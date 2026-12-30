@@ -4,11 +4,10 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class DaisyVoicePolicyTest {
-    @Test public void allowsOnlyCanonicalVoiceEndpoints() {
-        assertTrue(DaisyVoicePolicy.isAllowedPath("/api/daisy/voice/profile"));
-        assertTrue(DaisyVoicePolicy.isAllowedPath("/api/daisy/voice/speak"));
-        assertFalse(DaisyVoicePolicy.isAllowedPath("/api/daisy/chat"));
-        assertFalse(DaisyVoicePolicy.isAllowedPath("/openai/tts"));
+    @Test public void pinsOnlyCanonicalSupertonicF4Identity() {
+        assertEquals("supertonic-3", DaisyVoicePolicy.PROVIDER);
+        assertEquals("F4", DaisyVoicePolicy.VOICE_ID);
+        assertEquals("daisy-haminja-canonical-v1", DaisyVoicePolicy.PROFILE_ID);
     }
 
     @Test public void acceptsCanonicalSupertonicProfile() {
