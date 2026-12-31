@@ -32,6 +32,10 @@ public final class WorkspaceActivity extends Activity {
     private TextView titleView;
     private TextView statusView;
     private String lastRequestedUrl;
+    private String daisyScript;
+    private boolean mainFrameFailed;
+    private boolean openDaisyWhenReady;
+    private LinearLayout offlineDaisy;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -47,7 +51,11 @@ public final class WorkspaceActivity extends Activity {
         back.setOnClickListener(v -> { if (webView != null && webView.canGoBack()) webView.goBack(); else finish(); });
         toolbar.addView(back, new LinearLayout.LayoutParams(0, dp(44), 1));
         Button reload = button("Reload");
-        reload.setOnClickListener(v -> { if (webView != null) webView.reload(); });
+        reload.setOnClickListener(v -> {
+            if (webView == null) return;
+            if (mainFrameFailed && lastRequestedUrl != null) load(lastRequestedUrl);
+            else webView.reload();
+        });
         toolbar.addView(reload, new LinearLayout.LayoutParams(0, dp(44), 1));
         Button browser = button("Open browser");
         browser.setOnClickListener(v -> openInBrowser());
@@ -117,24 +125,43 @@ public final class WorkspaceActivity extends Activity {
             }
 
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                mainFrameFailed = false;
                 statusView.setText("Loading secure SOLVEX workspace…");
             }
 
             @Override public void onPageFinished(WebView view, String url) {
+                if (view != webView) return;
+                if (mainFrameFailed) return;
+                hideOfflineDaisy();
                 statusView.setText("Secure workspace · " + Uri.parse(url).getHost());
+                boolean openDaisy = openDaisyWhenReady;
+                openDaisyWhenReady = false;
+                installDaisy(view, openDaisy);
+            }
+
+            @Override public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                super.doUpdateVisitedHistory(view, url, isReload);
+                // Same-document navigation retains the existing guide; this call is idempotent.
+                if (view == webView && !mainFrameFailed && DaisyHologramPolicy.canInject(url)) {
+                    installDaisy(view, false);
+                }
             }
 
             @Override public void onReceivedError(WebView view, WebResourceRequest request,
                                                    android.webkit.WebResourceError error) {
                 if (request.isForMainFrame()) {
+                    mainFrameFailed = true;
                     statusView.setText("Workspace could not load: " + error.getDescription());
+                    showOfflineDaisy(request.getUrl().toString());
                 }
             }
 
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request,
                                                        android.webkit.WebResourceResponse response) {
                 if (request.isForMainFrame() && response.getStatusCode() >= 400) {
+                    mainFrameFailed = true;
                     statusView.setText("Workspace returned HTTP " + response.getStatusCode() + ".");
+                    showOfflineDaisy(request.getUrl().toString());
                 }
             }
 
@@ -144,7 +171,30 @@ public final class WorkspaceActivity extends Activity {
                 statusView.setText("Secure connection could not be verified. Navigation stopped.");
             }
         });
-        root.addView(webView, new LinearLayout.LayoutParams(
+        android.widget.FrameLayout content = new android.widget.FrameLayout(this);
+        content.addView(webView, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        offlineDaisy = new LinearLayout(this);
+        offlineDaisy.setOrientation(LinearLayout.VERTICAL);
+        offlineDaisy.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        offlineDaisy.setPadding(dp(12), dp(12), dp(12), dp(12));
+        offlineDaisy.setBackgroundColor(BG);
+        offlineDaisy.setClickable(true);
+        android.widget.ImageView offlineImage = DaisyHologram.image(this, "welcome", false);
+        offlineDaisy.addView(offlineImage, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        TextView offlineText = label(
+                "Daisy's hologram is included in this app. The workspace could not be loaded, so Daisy AI and canonical voice are unavailable. Use Reload to try again, or go back to the main screen for Daisy's offline intake guide.",
+                14, FG);
+        offlineText.setGravity(android.view.Gravity.CENTER);
+        offlineDaisy.addView(offlineText);
+        Button retry = button("Reload workspace");
+        retry.setOnClickListener(v -> load(lastRequestedUrl == null ? SPACE + "/" : lastRequestedUrl));
+        offlineDaisy.addView(retry);
+        offlineDaisy.setVisibility(android.view.View.GONE);
+        content.addView(offlineDaisy, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         String initial = getIntent().getStringExtra(EXTRA_URL);
@@ -173,7 +223,51 @@ public final class WorkspaceActivity extends Activity {
         }
         titleView.setText("SOLVEX Workspace");
         lastRequestedUrl = url;
+        hideOfflineDaisy();
+        openDaisyWhenReady = DaisyHologramPolicy.isDaisyDestination(url);
+        boolean sameDaisyPage = openDaisyWhenReady && url.equals(webView.getUrl());
         webView.loadUrl(url);
+        if (sameDaisyPage) {
+            openDaisyWhenReady = false;
+            installDaisy(webView, true);
+        }
+    }
+
+    private void installDaisy(WebView view, boolean openDaisy) {
+        if (view == null || view != webView || mainFrameFailed) return;
+        if (!DaisyHologramPolicy.canInject(view.getUrl())) return;
+        try {
+            if (daisyScript == null) daisyScript = DaisyHologram.script(this);
+            String command = openDaisy
+                    ? "\n;if (window.__solvexApkDaisy) window.__solvexApkDaisy.open();"
+                    : "";
+            view.evaluateJavascript(
+                    "window.__solvexApkDaisy ? (function(){" +
+                    (openDaisy ? "window.__solvexApkDaisy.open();" : "") +
+                    "return true;})() : false",
+                    existing -> {
+                        if (view != webView || mainFrameFailed) return;
+                        if (!DaisyHologramPolicy.canInject(view.getUrl())) return;
+                        if (!"true".equals(existing)) {
+                            view.evaluateJavascript(daisyScript + command, null);
+                        }
+                    });
+        } catch (java.io.IOException error) {
+            statusView.setText("The packaged Daisy hologram could not be loaded.");
+        }
+    }
+
+    private void showOfflineDaisy(String failedUrl) {
+        if (offlineDaisy == null) return;
+        if (DaisyHologramPolicy.canInject(failedUrl)) {
+            if (webView != null) webView.setVisibility(android.view.View.INVISIBLE);
+            offlineDaisy.setVisibility(android.view.View.VISIBLE);
+        }
+    }
+
+    private void hideOfflineDaisy() {
+        if (offlineDaisy != null) offlineDaisy.setVisibility(android.view.View.GONE);
+        if (webView != null) webView.setVisibility(android.view.View.VISIBLE);
     }
 
     String lastRequestedUrlForTest() {
