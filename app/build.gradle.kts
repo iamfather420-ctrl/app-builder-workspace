@@ -43,7 +43,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         buildConfigField("String", "SOLVEX_API_BASE_URL", "\"https://solvex-kinetic-120-clone.onrender.com\"")
-        buildConfigField("String", "PRIVACY_POLICY_URL", "\"https://uarefake.com/privacy\"")
+        buildConfigField("String", "PRIVACY_POLICY_URL", "\"https://uarefake.com/#privacy\"")
     }
 
     buildFeatures {

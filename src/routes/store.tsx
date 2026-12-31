@@ -10,7 +10,7 @@ export const Route = createFileRoute("/store")({ component: Store });
 
 function Store() {
   const [cat, setCat] = useState<(typeof categories)[number]["id"]>("all");
-  const { products, status } = useMarketplaceCatalog();
+  const { products, status, pending, refresh } = useMarketplaceCatalog();
   const list = cat === "all" ? products : products.filter((p) => p.category === cat);
 
   return (
@@ -29,7 +29,11 @@ function Store() {
           receipt.
         </p>
         {status === "loading" ? <p className="mt-6 text-sm text-muted">Loading the authoritative published catalog…</p> : null}
+        {pending ? <p role="status" className="mt-6 text-sm text-muted">Persistent marketplace storage is not ready. No products are being offered.</p> : null}
         {status === "unavailable" ? <p role="alert" className="mt-6 text-sm text-stamp">The authoritative catalog is unavailable. No local or unverified products are shown.</p> : null}
+        <button type="button" onClick={refresh} disabled={status === "loading"} className="mt-4 rounded-md px-3 py-2 text-xs hairline">
+          Refresh catalog
+        </button>
         <div className="mt-8 flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
@@ -51,7 +55,7 @@ function Store() {
             <ProductCard key={p.sku} product={p} />
           ))}
         </div>
-        {status === "ready" && list.length === 0 ? <p className="mt-8 rounded-xl bg-surface p-6 text-sm text-muted hairline">No products have been separately verified and approved for publication.</p> : null}
+        {status === "ready" && !pending && list.length === 0 ? <p className="mt-8 rounded-xl bg-surface p-6 text-sm text-muted hairline">No products have been separately verified and approved for publication.</p> : null}
       </div>
     </PageShell>
   );

@@ -3,7 +3,7 @@ name: APK Workspace CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/apk-daisy-hologram]
   workflow_dispatch:
 
 permissions:

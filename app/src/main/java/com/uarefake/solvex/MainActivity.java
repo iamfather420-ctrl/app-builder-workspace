@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
     private DraftStore drafts;
     private TokenVault vault;
     private volatile String sessionToken;
+    private volatile String verifiedDaisyToken;
     private String activeDraftId = "";
     private boolean online;
     private TextView statusView;
@@ -70,11 +71,13 @@ public final class MainActivity extends Activity {
     private TextView attachmentView;
     private TextView jobView;
     private TextView daisyView;
+    private DaisyNativeGuide daisyNativeGuide;
     private TextView marketplaceView;
     private MediaPlayer daisyPlayer;
     private DaisyVoiceWebView daisyVoiceWebView;
     private volatile boolean daisyVoiceReady;
     private String pendingDaisyUtterance = "";
+    private boolean guideSpeechPending;
     private LinearLayout draftList;
     private EditText titleField;
     private EditText industryField;
@@ -107,7 +110,12 @@ public final class MainActivity extends Activity {
         root.setPadding(dp(18), dp(22), dp(18), dp(28));
         root.setBackgroundColor(BG);
         scroll.addView(root);
-        setContentView(scroll);
+        android.widget.FrameLayout daisyFrame = new android.widget.FrameLayout(this);
+        daisyFrame.addView(scroll, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(daisyFrame);
+        daisyNativeGuide = new DaisyNativeGuide(this, scroll, daisyFrame);
 
         TextView eyebrow = label("SOLVEX · NATIVE MOBILE TERMINAL", 12, ACCENT);
         root.addView(eyebrow);
@@ -116,12 +124,15 @@ public final class MainActivity extends Activity {
         root.addView(heading);
         TextView intro = label("Local-first problem capture. SOLVEX processing starts only after a verified tenant sign-in and an online customer-trial request.", 14, MUTED);
         root.addView(intro);
+        root.addView(daisyNativeGuide.card(() -> openSurface("https://uarefake.space/#daisy-assistant")),
+                margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 16, 0, 4));
 
         authView = label("Checking tenant session…", 13, MUTED);
         authView.setPadding(dp(12), dp(12), dp(12), dp(12));
         authView.setBackgroundColor(PANEL);
         root.addView(authView, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 16, 0, 8));
         Button signIn = button("Sign in with SOLVEX");
+        Button daisySignIn = signIn;
         signIn.setOnClickListener(v -> beginSignIn());
         root.addView(signIn);
         Button signOut = button("Sign out");
@@ -157,6 +168,7 @@ public final class MainActivity extends Activity {
         Button save = button("Save draft on this device");
         save.setOnClickListener(v -> saveDraftFromForm());
         root.addView(save, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 14, 0, 0));
+        addDaisyIntakeSteps(daisySignIn, save);
         Button submit = button("Submit to SOLVEX / queue if offline");
         submit.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
         submit.setTextColor(BG);
@@ -202,8 +214,18 @@ public final class MainActivity extends Activity {
         daisyVoice.setOnClickListener(v -> playCanonicalDaisyVoice());
         root.addView(daisyVoice, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
         Button business = button("Open business marketplace");
-        business.setOnClickListener(v -> openSurface("https://uarefake.com/store"));
+        business.setOnClickListener(v -> openSurface("https://uarefake.com/#marketplace"));
         root.addView(business, margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, 8, 0, 0));
+        daisyNativeGuide.add("Submit problem", submit,
+                "Submit only when you are ready. The submit button queues the problem when you are offline or sends it to SOLVEX. Daisy's guide never submits a problem for you.");
+        daisyNativeGuide.add("Job status and receipts", jobView,
+                "Select a saved job and refresh its status to read the state returned by SOLVEX. A local draft or preview is not an execution receipt.");
+        daisyNativeGuide.add("File transfer", shareDraft,
+                "Use Android's share sheet to send a draft or attachment to another app or device that you choose.");
+        daisyNativeGuide.add("Marketplace", marketplaceView,
+                "Load the verified catalog to see products published by SOLVEX. Products that fail the publication checks are not displayed.");
+        daisyNativeGuide.setSpeaker(this::speakDaisyGuide);
+
         Button privacy = button("Privacy policy");
         privacy.setContentDescription("solvex-privacy-policy");
         privacy.setOnClickListener(v -> openSurface(BuildConfig.PRIVACY_POLICY_URL));
@@ -228,6 +250,11 @@ public final class MainActivity extends Activity {
                     daisyView.setText("Daisy · Supertonic 3 F4 · local ONNX client ready");
                     if (!pendingDaisyUtterance.isEmpty()) {
                         String pending = pendingDaisyUtterance;
+                        if (guideSpeechPending && !daisyVoiceAuthorized()) {
+                            pendingDaisyUtterance = "";
+                            guideSpeechPending = false;
+                            return;
+                        }
                         pendingDaisyUtterance = "";
                         daisyVoiceWebView.speak(pending);
                     }
@@ -258,6 +285,11 @@ public final class MainActivity extends Activity {
                         File wav = DaisyVoiceClient.writeWav(getCacheDir(), audioBase64);
                         runOnUiThread(() -> {
                             try {
+                                if (isDestroyed()) return;
+                                if (guideSpeechPending && !daisyVoiceAuthorized()) {
+                                    setStatus("Daisy voice stopped because the verified session is no longer available.");
+                                    return;
+                                }
                                 releaseDaisyPlayer();
                                 daisyPlayer = DaisyVoiceClient.play(wav);
                                 setStatus("Playing canonical Daisy voice · Supertonic 3 F4 · on-device ONNX.");
@@ -278,6 +310,25 @@ public final class MainActivity extends Activity {
             }
         });
         root.addView(daisyVoiceWebView.view(), new LinearLayout.LayoutParams(1, 1));
+    }
+
+    private void addDaisyIntakeSteps(Button signIn, Button save) {
+        daisyNativeGuide.add("Sign in", signIn,
+                "Sign in with your verified SOLVEX account to use tenant processing and Daisy's AI conversation. You can save a draft on this device before signing in.");
+        daisyNativeGuide.add("Problem title", titleField,
+                "Enter a short title for the business problem you need to solve.");
+        daisyNativeGuide.add("Industry", industryField,
+                "Enter the industry for your problem, such as manufacturing or logistics.");
+        daisyNativeGuide.add("Problem description", descriptionField,
+                "Describe the situation, the affected systems, and the impact of the problem.");
+        daisyNativeGuide.add("Constraints", constraintsField,
+                "Add any constraints and requirements, such as budget or compliance.");
+        daisyNativeGuide.add("Expected outcome", outcomeField,
+                "Describe the result you expect from a solution.");
+        daisyNativeGuide.add("Supporting documents", attachmentView,
+                "Attach up to three PDF, PNG, JPEG, JSON, or plain text files, with 600 KiB total. Each file can be up to 512 KiB. Choosing a file does not submit the problem.");
+        daisyNativeGuide.add("Save draft", save,
+                "Review your entries. You can save a draft on this device, or explicitly submit the problem. This guide does not submit or execute anything.");
     }
 
     private TextView label(String text, int size, int color) {
@@ -502,17 +553,20 @@ public final class MainActivity extends Activity {
                 throw new IllegalStateException("Tenant membership is not active.");
             }
             sessionToken = token;
+            verifiedDaisyToken = token;
             setAuth("SIGNED IN · " + user.optString("email", "Verified account") + " · " + tenant.optString("role"));
             setStatus("Tenant session verified.");
         } catch (Exception error) {
             vault.clear();
             sessionToken = null;
+            verifiedDaisyToken = null;
             setAuth("Signed out · " + safeMessage(error));
         }
     }
 
     private void signOut() {
         String token = sessionToken;
+        verifiedDaisyToken = null;
         io.execute(() -> {
             try {
                 if (token != null) requestJson("/api/mobile-auth/logout", "POST", token, new JSONObject());
@@ -974,7 +1028,8 @@ public final class MainActivity extends Activity {
                 if (products == null) throw new IllegalStateException("Catalog response did not contain a products list.");
                 StringBuilder display = new StringBuilder();
                 int accepted = 0;
-                for (int i = 0; i < products.length() && accepted < 25; i++) {
+                boolean storageReady = !payload.has("persistence") || "READY".equals(payload.optString("persistence"));
+                for (int i = 0; storageReady && i < products.length() && accepted < 25; i++) {
                     JSONObject product = products.optJSONObject(i);
                     if (product == null || !isPublishedProduct(product)) continue;
                     if (display.length() > 0) display.append("\n\n");
@@ -991,9 +1046,13 @@ public final class MainActivity extends Activity {
                             .append(product.optString("evidenceBundleSha256"));
                     accepted++;
                 }
-                final String result = accepted == 0
+                String resultText = accepted == 0
                         ? "No products currently satisfy the authoritative publication contract. No local fallback products are shown."
                         : accepted + " verified published product(s)\n\n" + display;
+                if (!storageReady) {
+                    resultText += "\n\nPersistent marketplace storage is not ready. Publication remains unavailable.";
+                }
+                final String result = resultText;
                 runOnUiThread(() -> marketplaceView.setText(result));
                 setStatus("Marketplace catalog checked. " + accepted + " authoritative product(s) displayed.");
             } catch (Exception error) {
@@ -1158,6 +1217,22 @@ public final class MainActivity extends Activity {
     }
 
     private void playCanonicalDaisyVoice() {
+        speakDaisy(DaisyAvailabilityPolicy.UNAVAILABLE);
+    }
+
+    private boolean daisyVoiceAuthorized() {
+        return verifiedDaisyToken != null && verifiedDaisyToken.equals(sessionToken);
+    }
+
+    private void speakDaisyGuide(String explanation) {
+        if (!daisyVoiceAuthorized()) {
+            android.widget.Toast.makeText(this, "Sign in with your verified SOLVEX account to hear Daisy's canonical F4 voice.", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        speakDaisy(explanation);
+    }
+
+    private void speakDaisy(String requestedUtterance) {
         if (!isNetworkAvailable()) {
             setStatus("Daisy voice failed: network unavailable. Android TTS is not used.");
             return;
@@ -1166,7 +1241,8 @@ public final class MainActivity extends Activity {
             setStatus("Daisy F4 ONNX client is unavailable. Android TTS is not used.");
             return;
         }
-        String utterance = DaisyAvailabilityPolicy.UNAVAILABLE;
+        String utterance = requestedUtterance;
+        guideSpeechPending = !DaisyAvailabilityPolicy.UNAVAILABLE.equals(requestedUtterance);
         if (!daisyVoiceReady) {
             pendingDaisyUtterance = utterance;
             setStatus("Loading checksum-pinned Daisy F4 ONNX model on this device…");
@@ -1185,7 +1261,16 @@ public final class MainActivity extends Activity {
         daisyPlayer = null;
     }
 
+    @Override public void onBackPressed() {
+        if (daisyNativeGuide != null && daisyNativeGuide.isActive()) {
+            daisyNativeGuide.stop();
+            return;
+        }
+        super.onBackPressed();
+    }
+
     @Override protected void onDestroy() {
+        if (daisyNativeGuide != null) daisyNativeGuide.stop();
         io.shutdownNow();
         releaseDaisyPlayer();
         if (daisyVoiceWebView != null) daisyVoiceWebView.destroy();
