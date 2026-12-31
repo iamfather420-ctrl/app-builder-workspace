@@ -1028,7 +1028,8 @@ public final class MainActivity extends Activity {
                 if (products == null) throw new IllegalStateException("Catalog response did not contain a products list.");
                 StringBuilder display = new StringBuilder();
                 int accepted = 0;
-                for (int i = 0; i < products.length() && accepted < 25; i++) {
+                boolean storageReady = !payload.has("persistence") || "READY".equals(payload.optString("persistence"));
+                for (int i = 0; storageReady && i < products.length() && accepted < 25; i++) {
                     JSONObject product = products.optJSONObject(i);
                     if (product == null || !isPublishedProduct(product)) continue;
                     if (display.length() > 0) display.append("\n\n");
@@ -1048,7 +1049,7 @@ public final class MainActivity extends Activity {
                 String resultText = accepted == 0
                         ? "No products currently satisfy the authoritative publication contract. No local fallback products are shown."
                         : accepted + " verified published product(s)\n\n" + display;
-                if ("MARKETPLACE_PERSISTENCE_MIGRATION_PENDING".equals(payload.optString("persistence"))) {
+                if (!storageReady) {
                     resultText += "\n\nPersistent marketplace storage is not ready. Publication remains unavailable.";
                 }
                 final String result = resultText;

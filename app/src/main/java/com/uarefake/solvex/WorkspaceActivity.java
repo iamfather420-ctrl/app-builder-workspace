@@ -41,6 +41,7 @@ public final class WorkspaceActivity extends Activity {
     private android.webkit.ValueCallback<Uri[]> fileCallback;
     private String fileOrigin;
     private boolean fileMultiple;
+    private WorkspaceDownloads downloads;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -173,13 +174,22 @@ public final class WorkspaceActivity extends Activity {
 
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 finishFileChooser(null);
+                if (downloads != null) {
+                    downloads.navigationStarted();
+                    downloads.install(view, url);
+                }
                 mainFrameFailed = false;
                 statusView.setText("Loading secure SOLVEX workspace…");
+            }
+
+            @Override public void onPageCommitVisible(WebView view, String url) {
+                if (downloads != null) downloads.install(view, url);
             }
 
             @Override public void onPageFinished(WebView view, String url) {
                 if (view != webView) return;
                 if (mainFrameFailed) return;
+                if (downloads != null) downloads.install(view, url);
                 hideOfflineDaisy();
                 statusView.setText("Secure workspace · " + Uri.parse(url).getHost());
                 boolean openDaisy = openDaisyWhenReady;
@@ -219,7 +229,10 @@ public final class WorkspaceActivity extends Activity {
                 statusView.setText("Secure connection could not be verified. Navigation stopped.");
             }
         });
+        downloads = new WorkspaceDownloads(this, webView, statusView);
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            if (!mainFrameFailed && downloads != null
+                    && downloads.start(url, contentDisposition, mimeType)) return;
             boolean external = url != null && url.startsWith("https://") && WorkspaceNavigationPolicy.isAllowed(url);
             if (external) {
                 new android.app.AlertDialog.Builder(this)
@@ -399,6 +412,7 @@ public final class WorkspaceActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (downloads != null && downloads.onActivityResult(requestCode, resultCode, data)) return;
         if (requestCode < 700 || requestCode > 1000) return;
         if (fileCallback == null || requestCode != fileRequest) return;
         if (resultCode != RESULT_OK || data == null || webView == null || mainFrameFailed
@@ -439,6 +453,10 @@ public final class WorkspaceActivity extends Activity {
 
     @Override protected void onDestroy() {
         finishFileChooser(null);
+        if (downloads != null) {
+            downloads.destroy();
+            downloads = null;
+        }
         if (webView != null) {
             webView.stopLoading();
             webView.setWebChromeClient(null);

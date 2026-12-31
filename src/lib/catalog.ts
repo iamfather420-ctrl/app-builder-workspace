@@ -46,6 +46,14 @@ type PublishedCatalogProduct = {
 };
 
 let catalogRequest: Promise<Product[]> | null = null;
+let catalogInFlight = false;
+let catalogLoadedAt = 0;
+let persistencePending = false;
+const CATALOG_CACHE_MS = 30_000;
+
+export function marketplacePersistencePending(): boolean {
+  return persistencePending;
+}
 
 function isPublishedCatalogProduct(value: unknown): value is PublishedCatalogProduct {
   if (!value || typeof value !== "object") return false;
@@ -106,32 +114,50 @@ function toProduct(value: PublishedCatalogProduct): Product {
 
 /** Read the same published catalog proxy used by uarefake.com. */
 export async function fetchMarketplaceProducts(): Promise<Product[]> {
-  if (!catalogRequest) {
-    catalogRequest = (async () => {
-      const endpoint = import.meta.env?.VITE_SOLVEX_MARKETPLACE_CATALOG_URL?.trim()
-        || "https://solvex-kinetic-120-clone.onrender.com/api/enterprise/marketplace/catalog";
-      const response = await fetch(endpoint, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error(`Marketplace catalog returned HTTP ${response.status}.`);
-      const payload = await response.json() as {
-        state?: unknown;
-        products?: unknown;
-        execution_authorized?: unknown;
-      };
-      if (payload.state !== "AUTHORITATIVE_PUBLISHED_CATALOG" ||
-          payload.execution_authorized !== false ||
-          !Array.isArray(payload.products)) {
-        throw new Error("Marketplace catalog response failed its authority contract.");
-      }
-      return payload.products.filter(isPublishedCatalogProduct).map(toProduct);
-    })().catch((error) => {
-      catalogRequest = null;
-      throw error;
-    });
+  if (catalogRequest && (catalogInFlight ||
+      (Date.now() >= catalogLoadedAt && Date.now() - catalogLoadedAt < CATALOG_CACHE_MS))) {
+    return catalogRequest;
   }
+  return startCatalogRequest();
+}
+
+export async function refreshMarketplaceProducts(): Promise<Product[]> {
+  if (catalogRequest && catalogInFlight) return catalogRequest;
+  return startCatalogRequest();
+}
+
+function startCatalogRequest(): Promise<Product[]> {
+  catalogInFlight = true;
+  catalogRequest = (async () => {
+    const endpoint = import.meta.env?.VITE_SOLVEX_MARKETPLACE_CATALOG_URL?.trim()
+      || "https://solvex-kinetic-120-clone.onrender.com/api/enterprise/marketplace/catalog";
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!response.ok) throw new Error(`Marketplace catalog returned HTTP ${response.status}.`);
+    const payload = await response.json() as {
+      state?: unknown;
+      products?: unknown;
+      execution_authorized?: unknown;
+      persistence?: unknown;
+    };
+    if (payload.state !== "AUTHORITATIVE_PUBLISHED_CATALOG" ||
+        payload.execution_authorized !== false ||
+        !Array.isArray(payload.products)) {
+      throw new Error("Marketplace catalog response failed its authority contract.");
+    }
+    persistencePending = payload.persistence !== undefined && payload.persistence !== "READY";
+    catalogLoadedAt = Date.now();
+    catalogInFlight = false;
+    return persistencePending ? [] : payload.products.filter(isPublishedCatalogProduct).map(toProduct);
+  })().catch((error) => {
+    catalogRequest = null;
+    catalogInFlight = false;
+    persistencePending = false;
+    throw error;
+  });
   return catalogRequest;
 }
 

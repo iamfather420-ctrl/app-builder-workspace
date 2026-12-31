@@ -14,9 +14,16 @@ export const Route = createFileRoute("/store/$sku")({
 
 function ProductPage() {
   const { sku } = Route.useParams();
-  const { products, status } = useMarketplaceCatalog();
+  const { products, status, pending, refresh } = useMarketplaceCatalog();
   const product = products.find((item) => item.sku === sku);
   const addToCart = useAppStore((s) => s.addToCart);
+  if (!product && status !== "loading" && (pending || status === "unavailable")) {
+    return <PageShell><div className="mx-auto max-w-4xl px-4 py-16 text-sm text-muted">
+      <p role="status">{pending ? "Persistent marketplace storage is not ready. This product is unavailable." : "The authoritative catalog is unavailable."}</p>
+      <button type="button" onClick={refresh} className="mt-4 underline">Try again</button>
+      <Link to="/store" className="mt-4 block underline">Back to catalog</Link>
+    </div></PageShell>;
+  }
   if (!product && status !== "loading") throw notFound();
   if (!product) return <PageShell><div className="mx-auto max-w-4xl px-4 py-16 text-sm text-muted">Loading the authoritative product record…</div></PageShell>;
 
@@ -61,6 +68,14 @@ function ProductPage() {
               </div>
             ))}
           </dl>
+          <div className="mt-8 flex flex-wrap gap-5 text-sm underline">
+            <a href={"https://uarefake.com/product.html?slug=" + encodeURIComponent(product.sku)} rel="noreferrer">
+              View public product page
+            </a>
+            <a href={"https://uarefake.space/workspace?job=" + encodeURIComponent(product.solutionId)} rel="noreferrer">
+              Open verification in the SOLVEX terminal
+            </a>
+          </div>
         </div>
         <aside className="h-fit rounded-xl bg-surface p-6 hairline">
           <p className="font-mono text-2xs uppercase tracking-mark text-muted">
