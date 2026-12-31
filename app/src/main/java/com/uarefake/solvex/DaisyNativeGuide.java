@@ -47,6 +47,11 @@ final class DaisyNativeGuide {
     private int index = -1;
     private View highlighted;
     private Drawable originalForeground;
+    private java.util.function.Consumer<String> speaker;
+
+    void setSpeaker(java.util.function.Consumer<String> speaker) {
+        this.speaker = speaker;
+    }
 
     DaisyNativeGuide(Activity activity, ScrollView scroll, FrameLayout frame) {
         this.activity = activity;
@@ -93,7 +98,40 @@ final class DaisyNativeGuide {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tourParams.topMargin = dp(6);
         card.addView(tour, tourParams);
+        Button ask = button("Ask Daisy about the mobile app");
+        ask.setOnClickListener(v -> askQuestion());
+        LinearLayout.LayoutParams askParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        askParams.topMargin = dp(6);
+        card.addView(ask, askParams);
         return card;
+    }
+
+    private void askQuestion() {
+        if (steps.isEmpty()) return;
+        android.widget.EditText input = new android.widget.EditText(activity);
+        input.setSingleLine(true);
+        input.setHint("For example, where do I attach documents?");
+        input.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(500) });
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(activity)
+                .setTitle("Ask Daisy about the mobile app")
+                .setView(input)
+                .setPositiveButton("Show me", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    List<String> titles = new ArrayList<>();
+                    for (Step step : steps) titles.add(step.title);
+                    int found = DaisyNativeQuestions.match(input.getText().toString(), titles);
+                    if (found < 0) {
+                        input.setError("I couldn't match that to a mobile section. Try documents, drafts, receipts, or marketplace, or open Daisy chat.");
+                        return;
+                    }
+                    dialog.dismiss();
+                    start(found);
+                }));
+        dialog.show();
     }
 
     private void start(int startIndex) {
@@ -136,6 +174,16 @@ final class DaisyNativeGuide {
         row.addView(previous);
         row.addView(next);
         row.addView(end);
+        Button ask = button("Ask another question");
+        ask.setOnClickListener(v -> askQuestion());
+        row.addView(ask);
+        if (speaker != null) {
+            Button hear = button("Hear this step");
+            hear.setOnClickListener(v -> {
+                if (index >= 0 && index < steps.size()) speaker.accept(steps.get(index).explanation);
+            });
+            row.addView(hear);
+        }
         rowScroll.addView(row);
         controls.addView(rowScroll);
 

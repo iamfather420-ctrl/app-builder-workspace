@@ -36,6 +36,11 @@ public final class WorkspaceActivity extends Activity {
     private boolean mainFrameFailed;
     private boolean openDaisyWhenReady;
     private LinearLayout offlineDaisy;
+    private int nextFileRequest = 700;
+    private int fileRequest = -1;
+    private android.webkit.ValueCallback<Uri[]> fileCallback;
+    private String fileOrigin;
+    private boolean fileMultiple;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -106,6 +111,48 @@ public final class WorkspaceActivity extends Activity {
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(webView, false);
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view,
+                    android.webkit.ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (callback == null) return true;
+                if (view != webView || mainFrameFailed || params == null
+                        || !WorkspaceFilePolicy.canChoose(view.getUrl())) {
+                    callback.onReceiveValue(null);
+                    statusView.setText("File selection is available only on official SOLVEX pages.");
+                    return true;
+                }
+                int mode = params.getMode();
+                if (mode != FileChooserParams.MODE_OPEN && mode != FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    callback.onReceiveValue(null);
+                    statusView.setText("This type of file selection is not supported in the app.");
+                    return true;
+                }
+                finishFileChooser(null);
+                fileCallback = callback;
+                fileOrigin = view.getUrl();
+                fileMultiple = mode == FileChooserParams.MODE_OPEN_MULTIPLE;
+                fileRequest = nextFileRequest++;
+                if (nextFileRequest > 1000) nextFileRequest = 700;
+                try {
+                    String[] types = WorkspaceFilePolicy.mimeTypes(params.getAcceptTypes());
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType(types.length == 1 ? types[0] : "*/*");
+                    if (types.length > 1) picker.putExtra(Intent.EXTRA_MIME_TYPES, types);
+                    picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, fileMultiple);
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivityForResult(picker, fileRequest);
+                } catch (RuntimeException error) {
+                    finishFileChooser(null);
+                    statusView.setText("No document picker is available on this device.");
+                }
+                return true;
+            }
+
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request) {
+                // The workspace does not declare camera or microphone permissions.
+                request.deny();
+            }
+
             @Override public void onReceivedTitle(WebView view, String title) {
                 if (title != null && !title.trim().isEmpty()) titleView.setText(title);
             }
@@ -125,6 +172,7 @@ public final class WorkspaceActivity extends Activity {
             }
 
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                finishFileChooser(null);
                 mainFrameFailed = false;
                 statusView.setText("Loading secure SOLVEX workspace…");
             }
@@ -169,6 +217,25 @@ public final class WorkspaceActivity extends Activity {
                                                      android.net.http.SslError error) {
                 handler.cancel();
                 statusView.setText("Secure connection could not be verified. Navigation stopped.");
+            }
+        });
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            boolean external = url != null && url.startsWith("https://") && WorkspaceNavigationPolicy.isAllowed(url);
+            if (external) {
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("Download from SOLVEX")
+                        .setMessage("Open this official page in your browser to download the file. You may need to sign in again.")
+                        .setPositiveButton("Open browser", (dialog, which) -> {
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                            } catch (RuntimeException error) {
+                                statusView.setText("No browser is available to open this download.");
+                            }
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            } else {
+                statusView.setText("This download is not supported inside the app workspace. Open the page in your browser to download it.");
             }
         });
         android.widget.FrameLayout content = new android.widget.FrameLayout(this);
@@ -221,6 +288,7 @@ public final class WorkspaceActivity extends Activity {
             statusView.setText("Navigation blocked: an HTTPS destination is required.");
             return;
         }
+        finishFileChooser(null);
         titleView.setText("SOLVEX Workspace");
         lastRequestedUrl = url;
         hideOfflineDaisy();
@@ -329,7 +397,48 @@ public final class WorkspaceActivity extends Activity {
         else super.onBackPressed();
     }
 
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode < 700 || requestCode > 1000) return;
+        if (fileCallback == null || requestCode != fileRequest) return;
+        if (resultCode != RESULT_OK || data == null || webView == null || mainFrameFailed
+                || !WorkspaceFilePolicy.sameDocument(fileOrigin, webView.getUrl())) {
+            finishFileChooser(null);
+            return;
+        }
+        java.util.LinkedHashSet<Uri> selected = new java.util.LinkedHashSet<>();
+        if (data.getClipData() != null) {
+            for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                selected.add(data.getClipData().getItemAt(i).getUri());
+            }
+        } else if (data.getData() != null) {
+            selected.add(data.getData());
+        }
+        boolean valid = !selected.isEmpty() && (fileMultiple || selected.size() == 1)
+                && selected.size() <= 10;
+        for (Uri uri : selected) {
+            if (uri == null || !WorkspaceFilePolicy.acceptsUri(uri.getScheme(), uri.getAuthority())) {
+                valid = false;
+            }
+        }
+        if (!valid) {
+            if (!selected.isEmpty()) statusView.setText("The selected files could not be accepted. Choose documents using the system picker.");
+            finishFileChooser(null);
+            return;
+        }
+        finishFileChooser(selected.toArray(new Uri[0]));
+    }
+
+    private void finishFileChooser(Uri[] result) {
+        android.webkit.ValueCallback<Uri[]> callback = fileCallback;
+        fileCallback = null;
+        fileOrigin = null;
+        fileRequest = -1;
+        if (callback != null) callback.onReceiveValue(result);
+    }
+
     @Override protected void onDestroy() {
+        finishFileChooser(null);
         if (webView != null) {
             webView.stopLoading();
             webView.setWebChromeClient(null);

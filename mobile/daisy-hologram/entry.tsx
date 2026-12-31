@@ -615,8 +615,16 @@ function install() {
     host = null;
     document.getElementById("solvex-apk-daisy-style")?.remove();
     apkWindow.__solvexApkDaisy = {
-      open: () => document.getElementById("daisy-assistant")?.scrollIntoView({ block: "start" }),
-      panel: () => document.getElementById("daisy-assistant")?.scrollIntoView({ block: "start" }),
+      open: () => {
+  const assistant = document.getElementById('daisy-assistant');
+  if (assistant) assistant.scrollIntoView({ block: 'start' });
+  else window.dispatchEvent(new Event('solvex:open-daisy-route-guide'));
+},
+      panel: () => {
+  const assistant = document.getElementById('daisy-assistant');
+  if (assistant) assistant.scrollIntoView({ block: 'start' });
+  else window.dispatchEvent(new Event('solvex:open-daisy-route-guide'));
+},
     };
   });
   terminalGuide.observe(document.documentElement, { childList: true, subtree: true });
