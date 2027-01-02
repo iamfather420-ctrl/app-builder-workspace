@@ -6,6 +6,7 @@ import {
   getFullBuildExecutionStatus,
   type FullBuildExecutionStatus,
 } from "@/lib/solvex/full-build-status.functions";
+import { TERMINAL_SESSION_CAVEAT } from "@/lib/solvex/product-readback";
 
 export const Route = createFileRoute("/space/execution")({
   component: ExecutionPage,
@@ -98,6 +99,55 @@ export function ExecutionPage() {
                       <p className="mt-1 font-mono text-2xs text-subtle">
                         publication {job.publicationAuthorization}
                       </p>
+                    ) : null}
+                    {job.product.openable && job.product.productUrl ? (
+                      <>
+                        <p className="mt-2 text-sm">
+                          <a
+                            href={job.product.productUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline"
+                          >
+                            Open generated product on uarefake.space
+                          </a>
+                        </p>
+                        <p className="mt-1 font-mono text-2xs text-subtle">
+                          product {job.product.productId}
+                          {job.product.productStatus
+                            ? ` · status ${job.product.productStatus}`
+                            : ""}
+                          {job.product.productAvailability
+                            ? ` · availability ${job.product.productAvailability}`
+                            : ""}
+                          {job.product.releaseAuthorization
+                            ? ` · release ${job.product.releaseAuthorization}`
+                            : ""}
+                        </p>
+                        {job.product.artifactSha256 ? (
+                          <p className="mt-1 font-mono text-2xs text-subtle">
+                            artifact sha256 {job.product.artifactSha256}
+                          </p>
+                        ) : null}
+                        <p className="mt-1 text-2xs text-subtle">{TERMINAL_SESSION_CAVEAT}</p>
+                      </>
+                    ) : job.product.blockedLabel ? (
+                      <>
+                        <p className="mt-2 text-sm text-muted" role="status">
+                          {job.product.blockedLabel}
+                        </p>
+                        {job.product.productId ? (
+                          <p className="mt-1 font-mono text-2xs text-subtle">
+                            product record {job.product.productId} — not openable
+                            {job.product.productStatus
+                              ? ` · status ${job.product.productStatus}`
+                              : ""}
+                            {job.product.productAvailability
+                              ? ` · availability ${job.product.productAvailability}`
+                              : ""}
+                          </p>
+                        ) : null}
+                      </>
                     ) : null}
                   </div>
                   <StateChip state={job.jobStatus ?? "NOT_EXECUTED"} />

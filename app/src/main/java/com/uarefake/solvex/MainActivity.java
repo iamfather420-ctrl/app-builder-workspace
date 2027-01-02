@@ -1103,6 +1103,12 @@ public final class MainActivity extends Activity {
                         firstNonEmpty(source.optString("status", ""), source.optString("state", ""), response.optString("state", "")),
                         firstNonEmpty(source.optString("current_stage", ""), source.optString("stage", ""), stringify(source, "currentStage")),
                         firstNonEmpty(stringify(source, "completed_stages"), stringify(source, "completedStages"))
+                ) + ProductReadbackPolicy.render(
+                        firstNonEmpty(source.optString("productId", ""), response.optString("productId", "")),
+                        firstNonEmpty(source.optString("productStatus", ""), response.optString("productStatus", "")),
+                        firstNonEmpty(source.optString("productAvailability", ""), response.optString("productAvailability", "")),
+                        firstNonEmpty(source.optString("artifactSha256", ""), response.optString("artifactSha256", "")),
+                        firstNonEmpty(source.optString("releaseAuthorization", ""), response.optString("releaseAuthorization", ""))
                 );
                 runOnUiThread(() -> jobView.setText(rendered));
                 setStatus("Tenant-scoped job readback confirmed.");
