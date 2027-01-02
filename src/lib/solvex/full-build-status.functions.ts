@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { optionalTenantSessionMiddleware } from "./tenant-auth.functions";
+import { projectProductReadback, type ProductReadbackView } from "./product-readback";
+
+export type { ProductReadbackView };
 
 export type FullBuildProblem = {
   id: string;
@@ -17,6 +20,13 @@ export type FullBuildJobView = {
   jobStatus: string | null;
   publicationAuthorization: string | null;
   sourceSha256: string | null;
+  /**
+   * Stage 22 product readback projected from the job payload's camelCase
+   * product fields. A BLOCKED record still carries productId/productUrl
+   * upstream; product.openable/productUrl honour that (no link when
+   * blocked). See product-readback.ts.
+   */
+  product: ProductReadbackView;
 };
 
 export type FullBuildExecutionStatus = {
@@ -112,6 +122,7 @@ async function readTenantJobs(
             ? payload.publication_authorization
             : null,
         sourceSha256: typeof job.source_sha256 === "string" ? job.source_sha256 : null,
+        product: projectProductReadback(job, payload),
       });
     } catch (error) {
       jobs.push({
@@ -121,6 +132,7 @@ async function readTenantJobs(
         jobStatus: problem.solution_job_status ?? null,
         publicationAuthorization: null,
         sourceSha256: null,
+        product: projectProductReadback(null),
       });
     }
   }
